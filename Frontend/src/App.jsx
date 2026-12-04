@@ -1,0 +1,131 @@
+import { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import Login from './Auth/Login';
+import Register from './Auth/Register';
+import ForgotPassword from './Auth/ForgetPassword';
+import ResetPassword from './Auth/ResetPassword';
+import OtpVerification from './Auth/OtpVerification';
+import PaymentForm from './Pages/PaymentForm.jsx';
+import LandingPage from './Pages/LandingPage.jsx';
+import WhySokoLink from './Pages/WhySokoLink.jsx';
+import BecomeSeller from './Pages/BecomeSeller.jsx';
+import './App.css';
+
+// Role-Specific Dashboards
+import AdminDashboard from './Pages/AdminDashboard.jsx';
+import BuyerDashboard from './Pages/buyer/BuyerDashboard.jsx';
+import BuyerMarketplacePage from './Pages/buyer/BuyerMarketplacePage.jsx';
+import SellerDashboard from './Pages/seller/SellerDashboard.jsx';
+import SellerProductsPage from './Pages/seller/SellerProductsPage.jsx';
+import SellerAddProductPage from './Pages/seller/SellerAddProductPage.jsx';
+import ProfilePage from './Pages/ProfilePage.jsx';
+
+// Security Component
+import ProtectedRoute from './components/ProtectedRoute.jsx';
+
+const getDashboardPathByRole = (role) => {
+  const normalizedRole = String(role || '').toLowerCase();
+
+  if (normalizedRole === 'admin') return '/admin/dashboard';
+  if (normalizedRole === 'seller') return '/seller/dashboard';
+  if (normalizedRole === 'buyer') return '/buyer/dashboard';
+  return '/login';
+};
+
+function DashboardRedirect() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    let user = null;
+    try {
+      const oauthState = new URLSearchParams(location.hash.slice(1));
+      const token = oauthState.get('token');
+      const serializedUser = oauthState.get('user');
+
+      if (token && serializedUser) {
+        user = JSON.parse(serializedUser);
+        if (user?.role) {
+          localStorage.setItem('jwt_token', token);
+          localStorage.setItem('user_data', JSON.stringify(user));
+        }
+      }
+
+      if (!user?.role) {
+        user = JSON.parse(localStorage.getItem('user_data') || 'null');
+      }
+    } catch (error) {
+      console.error('Could not read OAuth sign-in state:', error);
+    }
+
+    navigate(getDashboardPathByRole(user?.role), { replace: true });
+  }, [location.hash, navigate]);
+
+  return null;
+}
+
+function Unauthorized() {
+  return (
+    <div style={{ textAlign: 'center', marginTop: '100px', fontFamily: "'Inter', sans-serif" }}>
+      <h1 style={{ color: '#ef4444', fontSize: '36px' }}>403 - Access Denied</h1>
+      <p style={{ color: '#64748b' }}>Your assigned role does not have permission to view this page.</p>
+      <button 
+        onClick={() => window.history.back()} 
+        style={{ marginTop: '20px', padding: '10px 20px', cursor: 'pointer', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '8px' }}
+      >
+        Go Back
+      </button>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <Routes>
+        {/* Public landing page */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/why-sokolink" element={<WhySokoLink />} />
+        <Route path="/become-a-seller" element={<BecomeSeller />} />
+        
+        {/* Auth Routes */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/otp-verification" element={<OtpVerification />} />
+        <Route path="/unauthorized" element={<Unauthorized />} />
+        
+        {/* Admin Portal */}
+        <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        </Route>
+
+        {/* Seller Portal */}
+        <Route element={<ProtectedRoute allowedRoles={['seller']} />}>
+          <Route path="/seller/dashboard" element={<SellerDashboard />} />
+          <Route path="/seller/products" element={<SellerProductsPage />} />
+          <Route path="/seller/add-product" element={<SellerAddProductPage />} />
+        </Route>
+
+        {/* Buyer Portal */}
+        <Route element={<ProtectedRoute allowedRoles={['buyer']} />}>
+          <Route path="/buyer/dashboard" element={<BuyerDashboard PaymentForm={PaymentForm} />} />
+          <Route path="/buyer/marketplace" element={<BuyerMarketplacePage PaymentForm={PaymentForm} />} />
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={['admin', 'seller', 'buyer']} />}>
+          <Route path="/profile" element={<ProfilePage />} />
+        </Route>
+
+        {/* Fallback for the old dashboard path */}
+        <Route path="/dashboard" element={<DashboardRedirect />} />
+        
+        {/* 404 Route */}
+        <Route path="*" element={<div style={{ textAlign: 'center', marginTop: '100px' }}><h1>404 - Page Not Found</h1></div>} />
+      </Routes>
+    </Router>
+  );
+}
+
+export default App;
