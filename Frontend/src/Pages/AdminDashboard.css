@@ -818,14 +818,15 @@
     width: 100%;
     height: auto;
     padding: 12px 16px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
     border-right: 0;
     border-bottom: 1px solid var(--admin-line);
   }
 
   .admin-brand {
+    grid-column: 1 / -1;
     padding: 0;
   }
 
@@ -836,10 +837,59 @@
 
   .admin-brand .sokolink-wordmark { font-size: 18px; }
 
-  .admin-workspace,
-  .admin-nav,
-  .sidebar-bottom {
+  .admin-workspace {
     display: none;
+  }
+
+  .admin-nav {
+    grid-column: 1 / -1;
+    margin-top: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .admin-nav .nav-heading {
+    display: none;
+  }
+
+  .admin-nav-link {
+    min-width: 0;
+    min-height: 40px;
+    flex: 1 1 140px;
+    font-size: 12px;
+  }
+
+  .admin-nav-link .nav-icon {
+    width: 27px;
+    height: 27px;
+  }
+
+  .sidebar-bottom {
+    grid-column: 1 / -1;
+    margin-top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sidebar-bottom .role-account {
+    padding: 0;
+  }
+
+  .sidebar-bottom .role-account-avatar,
+  .sidebar-bottom .role-account-avatar-photo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .sidebar-bottom .admin-logout {
+    width: auto;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 9px;
+    white-space: nowrap;
   }
 
   .admin-topbar {
@@ -900,6 +950,19 @@
   .admin-content {
     padding-right: 12px;
     padding-left: 12px;
+  }
+
+  .admin-sidebar {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .sidebar-bottom {
+    gap: 5px;
+  }
+
+  .sidebar-bottom .role-account-details {
+    display: none;
   }
 
   .metric-card-top {

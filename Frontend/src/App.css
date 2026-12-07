@@ -1102,13 +1102,22 @@
 
 @media (max-width: 680px) {
   .site-header {
-    height: 69px;
+    height: auto;
+    min-height: 69px;
   }
 
   .header-inner,
   .landing-hero,
-  .features-section {
+  .features-section,
+  .market-overview {
     width: calc(100% - 40px);
+  }
+
+  .header-inner {
+    min-height: 69px;
+    padding: 10px 0;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .brand {
@@ -1123,10 +1132,21 @@
   }
 
   .main-nav {
-    display: none;
+    order: 3;
+    width: 100%;
+    margin: 0;
+    padding: 4px 0 2px;
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .main-nav a {
+    font-size: 11px;
   }
 
   .header-actions {
+    margin-left: auto;
     gap: 14px;
   }
 
@@ -1224,6 +1244,12 @@
     gap: 10px;
   }
 
+  .market-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding-bottom: 36px;
+  }
+
   .feature-card {
     min-height: auto;
     padding: 17px;
@@ -1260,7 +1286,7 @@
   }
 
   .site-footer > a {
-    display: none;
+    display: inline;
   }
 
   .auth-page {
@@ -1298,7 +1324,8 @@
 @media (max-width: 380px) {
   .header-inner,
   .landing-hero,
-  .features-section {
+  .features-section,
+  .market-overview {
     width: calc(100% - 32px);
   }
 
@@ -1318,6 +1345,28 @@
 
   .learn-link {
     font-size: 9px;
+  }
+
+  .overview-card {
+    padding: 18px;
+  }
+
+  .overview-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 11px 9px;
+  }
+
+  .overview-item strong {
+    font-size: 12px;
+  }
+
+  .overview-item span {
+    font-size: 10px;
+  }
+
+  .overview-value {
+    font-size: 15px;
   }
 }
 
