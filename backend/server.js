@@ -26,6 +26,7 @@ const Staff = require('./Models/Staff');
 // const staffRoutes = require('./routes/staffRoutes'); 
 const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 const getJwtSecret = require('./Utils/jwtSecret');
 
 const app = express();
@@ -47,6 +48,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'Uploads')));
 app.use('/api/mpesa', mpesaRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/chat', chatRoutes);
 app.use(cookieParser()); // Added for TikTok CSRF state token
 
 // --- Session & Passport Middleware ---
