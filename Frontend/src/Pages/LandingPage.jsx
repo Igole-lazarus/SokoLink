@@ -25,7 +25,7 @@ function SokoLinkLogo({ className = "sokolink-brand" }) {
   )
 }
 
-export default function LandingPage({ onOpenChat }) {
+export default function LandingPage() {
   const [staffName, setStaffName] = useState(() => localStorage.getItem('sokolink_staff_name'))
 
   function signOut() {
@@ -69,9 +69,6 @@ export default function LandingPage({ onOpenChat }) {
           <div className="hero-actions">
             <Link className="button" to="/register">Get started <ArrowIcon /></Link>
             <a className="learn-link" href="#how-it-works">See how it works <span aria-hidden="true">↓</span></a>
-            <button className="learn-link chat-hero-link" type="button" onClick={onOpenChat}>
-              Chat with us <span aria-hidden="true">↗</span>
-            </button>
           </div>
           <div className="hero-proof">
             <div className="proof-pill"><strong>12k+</strong> trusted sellers</div>

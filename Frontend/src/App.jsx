@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import Login from './Auth/Login';
 import Register from './Auth/Register';
@@ -19,7 +19,6 @@ import SellerDashboard from './Pages/seller/SellerDashboard.jsx';
 import SellerProductsPage from './Pages/seller/SellerProductsPage.jsx';
 import SellerAddProductPage from './Pages/seller/SellerAddProductPage.jsx';
 import ProfilePage from './Pages/ProfilePage.jsx';
-import ChatWidget from './components/ChatWidget.jsx';
 
 // Security Component
 import ProtectedRoute from './components/ProtectedRoute.jsx';
@@ -81,13 +80,11 @@ function Unauthorized() {
 }
 
 function App() {
-  const [isChatOpen, setIsChatOpen] = useState(false);
-
   return (
     <Router>
       <Routes>
         {/* Public landing page */}
-        <Route path="/" element={<LandingPage onOpenChat={() => setIsChatOpen(true)} />} />
+        <Route path="/" element={<LandingPage />} />
         <Route path="/why-sokolink" element={<WhySokoLink />} />
         <Route path="/become-a-seller" element={<BecomeSeller />} />
         
@@ -127,7 +124,6 @@ function App() {
         {/* 404 Route */}
         <Route path="*" element={<div style={{ textAlign: 'center', marginTop: '100px' }}><h1>404 - Page Not Found</h1></div>} />
       </Routes>
-      <ChatWidget isOpen={isChatOpen} onOpenChange={setIsChatOpen} />
     </Router>
   );
 }
