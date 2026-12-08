@@ -40,17 +40,19 @@ const isHttpsBackend =
 
 // --- Middleware ---
 // Strict CORS configuration to allow Session ID cookies to pass between React and Express
-const allowedOrigins = [
+const allowedOrigins = new Set([
     'https://soko-link-nine.vercel.app',
     'http://localhost:5173',
-    process.env.FRONTEND_URL
-].filter(Boolean);
+    ...(process.env.FRONTEND_URL || '').split(','),
+    ...(process.env.FRONTEND_URLS || '').split(',')
+].map(origin => origin.trim().replace(/\/+$/, '')).filter(Boolean));
 
 const vercelPreviewRegex = /^https:\/\/soko-link-[a-z0-9-]+\.vercel\.app$/;
 
 app.use(cors({
     origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin) || vercelPreviewRegex.test(origin)) {
+        const normalizedOrigin = origin?.replace(/\/+$/, '');
+        if (!origin || allowedOrigins.has(normalizedOrigin) || vercelPreviewRegex.test(normalizedOrigin)) {
             return callback(null, true);
         }
         return callback(new Error(`CORS blocked for origin: ${origin}`));
