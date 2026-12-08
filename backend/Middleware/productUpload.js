@@ -1,31 +1,12 @@
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
 const multer = require('multer');
 
-const uploadDirectory = path.join(__dirname, '..', 'Uploads', 'products');
-const extensionsByMimeType = {
-    'image/jpeg': '.jpg',
-    'image/png': '.png',
-    'image/webp': '.webp'
-};
-
-const storage = multer.diskStorage({
-    destination(req, file, callback) {
-        fs.mkdir(uploadDirectory, { recursive: true }, (error) => {
-            callback(error, uploadDirectory);
-        });
-    },
-    filename(req, file, callback) {
-        callback(null, `${crypto.randomBytes(16).toString('hex')}${extensionsByMimeType[file.mimetype]}`);
-    }
-});
+const supportedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 const upload = multer({
-    storage,
+    storage: multer.memoryStorage(),
     limits: { fileSize: 5 * 1024 * 1024, files: 1 },
     fileFilter(req, file, callback) {
-        if (!extensionsByMimeType[file.mimetype]) {
+        if (!supportedImageTypes.has(file.mimetype)) {
             const error = new Error('Upload a JPEG, PNG, or WebP image.');
             error.statusCode = 400;
             return callback(error);

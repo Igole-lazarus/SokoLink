@@ -26,6 +26,15 @@ const productSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    photoData: {
+        type: Buffer,
+        select: false
+    },
+    photoContentType: {
+        type: String,
+        enum: ['image/jpeg', 'image/png', 'image/webp'],
+        select: false
+    },
     seller: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Staff',

@@ -1,19 +1,48 @@
 const nodemailer = require('nodemailer');
 
 let cachedTransporter;
-let cachedAuthKey;
+let cachedTransportKey;
 
-const getGmailTransporter = (user, pass) => {
-  const authKey = `${user}:${pass}`;
-  if (cachedTransporter && cachedAuthKey === authKey) {
+const getEmailConfig = () => {
+  const user = process.env.EMAIL_SMTP_USER?.trim() || process.env.EMAIL_USER?.trim();
+  const pass = (
+    process.env.EMAIL_SMTP_PASSWORD ||
+    process.env.EMAIL_APP_PASSWORD ||
+    process.env.EMAIL_APP_PASS
+  )?.replace(/\s+/g, '');
+  const host = process.env.EMAIL_SMTP_HOST?.trim() || 'smtp.gmail.com';
+  const port = Number(process.env.EMAIL_SMTP_PORT || (host === 'smtp.gmail.com' ? 465 : 587));
+  const secureSetting = process.env.EMAIL_SMTP_SECURE?.trim().toLowerCase();
+  const secure = secureSetting ? secureSetting === 'true' : port === 465;
+  const from = process.env.EMAIL_FROM?.trim() || process.env.EMAIL_USER?.trim() || user;
+  const replyTo = process.env.EMAIL_REPLY_TO?.trim() || from;
+
+  if (!user || !pass || !from) {
+    throw new Error('Configure EMAIL_SMTP_USER, EMAIL_SMTP_PASSWORD, and EMAIL_FROM (EMAIL_USER and EMAIL_APP_PASSWORD remain supported)');
+  }
+
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('EMAIL_SMTP_HOST and a valid EMAIL_SMTP_PORT must be configured');
+  }
+
+  if (secureSetting && !['true', 'false'].includes(secureSetting)) {
+    throw new Error('EMAIL_SMTP_SECURE must be true or false');
+  }
+
+  return { user, pass, host, port, secure, from, replyTo };
+};
+
+const getEmailTransporter = ({ user, pass, host, port, secure }) => {
+  const transportKey = JSON.stringify([user, pass, host, port, secure]);
+  if (cachedTransporter && cachedTransportKey === transportKey) {
     return cachedTransporter;
   }
 
-  cachedAuthKey = authKey;
+  cachedTransportKey = transportKey;
   cachedTransporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 465,
-    secure: true,
+    host,
+    port,
+    secure,
     pool: true,
     maxConnections: 3,
     auth: {
@@ -26,16 +55,8 @@ const getGmailTransporter = (user, pass) => {
 };
 
 const sendOTPEmail = async (email, otp) => {
-  const sender = process.env.EMAIL_USER?.trim();
-  const appPassword = (
-    process.env.EMAIL_APP_PASSWORD || process.env.EMAIL_APP_PASS
-  )?.replace(/\s+/g, '');
   const recipient = String(email || '').trim();
   const safeOtp = String(otp || '').trim();
-
-  if (!sender || !appPassword) {
-    throw new Error('EMAIL_USER and EMAIL_APP_PASSWORD must be configured');
-  }
 
   if (!recipient) {
     throw new Error('Recipient email address is required');
@@ -45,12 +66,13 @@ const sendOTPEmail = async (email, otp) => {
     throw new Error('OTP code is required');
   }
 
-  const transporter = getGmailTransporter(sender, appPassword);
+  const mailConfig = getEmailConfig();
+  const transporter = getEmailTransporter(mailConfig);
 
   const mailOptions = {
-    from: `"SokoLink Security" <${sender}>`,
+    from: `"SokoLink" <${mailConfig.from}>`,
     to: recipient,
-    replyTo: sender,
+    replyTo: mailConfig.replyTo,
     subject: 'Your SokoLink verification code',
     headers: {
       'Auto-Submitted': 'auto-generated',
@@ -109,30 +131,23 @@ const escapeHtml = (value) => String(value || '').replace(/[&<>"']/g, (character
 })[character]);
 
 const sendPurchaseReceipt = async (email, purchase) => {
-  const sender = process.env.EMAIL_USER?.trim();
-  const appPassword = (
-    process.env.EMAIL_APP_PASSWORD || process.env.EMAIL_APP_PASS
-  )?.replace(/\s+/g, '');
   const recipient = String(email || '').trim();
-
-  if (!sender || !appPassword) {
-    throw new Error('EMAIL_USER and EMAIL_APP_PASSWORD must be configured');
-  }
   if (!recipient) {
     throw new Error('Receipt recipient email address is required');
   }
 
+  const mailConfig = getEmailConfig();
   const productName = String(purchase.productName || 'SokoLink purchase');
   const receiptNumber = String(purchase.mpesaReceiptNumber || 'Not provided');
   const amount = `KES ${Number(purchase.amount).toLocaleString()}`;
   const purchasedAt = new Date(purchase.transactionDate || purchase.createdAt).toLocaleString();
-  const transporter = getGmailTransporter(sender, appPassword);
+  const transporter = getEmailTransporter(mailConfig);
 
   try {
     const info = await transporter.sendMail({
-      from: `"SokoLink" <${sender}>`,
+      from: `"SokoLink" <${mailConfig.from}>`,
       to: recipient,
-      replyTo: sender,
+      replyTo: mailConfig.replyTo,
       subject: 'Your SokoLink payment receipt',
       text: [
         'Thank you for shopping with SokoLink.',
