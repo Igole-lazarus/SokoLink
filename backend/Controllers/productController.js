@@ -55,6 +55,42 @@ exports.getProductPhoto = async(req, res) => {
     }
 };
 
+exports.updateProductPhoto = async(req, res) => {
+    const { productId } = req.params;
+
+    if (!mongoose.isValidObjectId(productId)) {
+        return res.status(400).json({ message: 'Invalid product ID.' });
+    }
+
+    if (!req.file) {
+        return res.status(400).json({ message: 'Please choose a product photo.' });
+    }
+
+    try {
+        const product = await Product.findById(productId);
+        if (!product) {
+            return res.status(404).json({ message: 'Product not found.' });
+        }
+
+        if (String(product.seller) !== String(req.user._id)) {
+            return res.status(403).json({ message: 'You can only update photos for your own products.' });
+        }
+
+        product.photoData = req.file.buffer;
+        product.photoContentType = req.file.mimetype;
+        product.photoUrl = `/api/products/${product._id}/photo?v=${Date.now()}`;
+        await product.save();
+
+        return res.status(200).json({
+            message: 'Product photo updated successfully.',
+            photoUrl: product.photoUrl
+        });
+    } catch (error) {
+        console.error('Could not update product photo:', error);
+        return res.status(500).json({ message: 'Could not update the product photo.' });
+    }
+};
+
 exports.createProduct = async(req, res) => {
     const name = String(req.body.name || '').trim();
     const description = String(req.body.description || '').trim();
@@ -86,7 +122,7 @@ exports.createProduct = async(req, res) => {
             photoContentType: req.file.mimetype,
             seller: req.user._id
         });
-        product.photoUrl = `/api/products/${product._id}/photo`;
+        product.photoUrl = `/api/products/${product._id}/photo?v=${Date.now()}`;
         await product.save();
 
         return res.status(201).json({

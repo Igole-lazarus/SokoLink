@@ -990,6 +990,30 @@
 .product-card { overflow: hidden; border: 1px solid var(--role-line); border-radius: 13px; background: #fff; }
 .product-card-photo { width: 100%; aspect-ratio: 4 / 3; display: block; background: var(--role-canvas); object-fit: cover; }
 .product-card-content { padding: 13px; }
+.product-photo-replace {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 6px 9px;
+  overflow: hidden;
+  border: 1px solid var(--role-line);
+  border-radius: 7px;
+  color: var(--role-primary-dark);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.product-photo-replace input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.product-photo-replace:focus-within { outline: 2px solid var(--role-primary); outline-offset: 2px; }
+.product-photo-replace-disabled { cursor: wait; opacity: 0.65; }
 .product-manager-products .product-card-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .product-manager-products .product-card-content { padding: 10px; }
 .product-manager-products .product-card-heading h3 { font-size: 13px; }

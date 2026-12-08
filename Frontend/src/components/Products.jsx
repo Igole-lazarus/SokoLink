@@ -50,7 +50,15 @@ function getPurchaseItems(purchase) {
   })
 }
 
-function ProductCards({ products, emptyMessage, onBuy, onAddToCart, cartProductIds = [] }) {
+function ProductCards({
+  products,
+  emptyMessage,
+  onBuy,
+  onAddToCart,
+  cartProductIds = [],
+  onReplacePhoto,
+  replacingPhotoId,
+}) {
   if (!products.length) {
     return <p className="product-empty-state">{emptyMessage}</p>
   }
@@ -65,6 +73,22 @@ function ProductCards({ products, emptyMessage, onBuy, onAddToCart, cartProductI
             alt={product.name}
           />
           <div className="product-card-content">
+            {onReplacePhoto && (
+              <label className={`product-photo-replace${replacingPhotoId === product._id ? ' product-photo-replace-disabled' : ''}`}>
+                <span>{replacingPhotoId === product._id ? 'Uploading photo…' : 'Replace photo'}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={replacingPhotoId === product._id}
+                  aria-label={`Replace photo for ${product.name}`}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    if (file) onReplacePhoto(product, file)
+                    event.target.value = ''
+                  }}
+                />
+              </label>
+            )}
             <div className="product-card-heading">
               <h3>{product.name}</h3>
               <strong>KES {Number(product.price).toLocaleString()}</strong>
@@ -122,6 +146,9 @@ export function SellerProductManager({ view = 'all' }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
+  const [photoUpdateError, setPhotoUpdateError] = useState('')
+  const [photoUpdateMessage, setPhotoUpdateMessage] = useState('')
+  const [replacingPhotoId, setReplacingPhotoId] = useState('')
   const photoInput = useRef(null)
   const photoPreviewUrl = useRef('')
 
@@ -203,6 +230,32 @@ export function SellerProductManager({ view = 'all' }) {
     }
   }
 
+  async function handleReplacePhoto(product, file) {
+    setPhotoUpdateError('')
+    setPhotoUpdateMessage('')
+    setReplacingPhotoId(product._id)
+
+    try {
+      const formData = new FormData()
+      formData.append('photo', file)
+      const token = localStorage.getItem('jwt_token')
+      const response = await axios.patch(`${API_URL}/${product._id}/photo`, formData, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+
+      setProducts((currentProducts) => currentProducts.map((currentProduct) => (
+        currentProduct._id === product._id
+          ? { ...currentProduct, photoUrl: response.data.photoUrl }
+          : currentProduct
+      )))
+      setPhotoUpdateMessage(response.data.message || 'Product photo updated successfully.')
+    } catch (error) {
+      setPhotoUpdateError(error.response?.data?.message || 'Could not update the product photo.')
+    } finally {
+      setReplacingPhotoId('')
+    }
+  }
+
   const showCreatePanel = view === 'all' || view === 'add-product'
   const showProductsPanel = view === 'all' || view === 'products'
 
@@ -261,7 +314,18 @@ export function SellerProductManager({ view = 'all' }) {
           </div>
           {isLoading
             ? <p className="product-empty-state">Loading your listings…</p>
-            : <ProductCards products={products} emptyMessage="Your published products will appear here." />}
+            : (
+              <>
+                {photoUpdateError && <p className="product-feedback product-feedback-error" role="alert">{photoUpdateError}</p>}
+                {photoUpdateMessage && <p className="product-feedback product-feedback-success" role="status">{photoUpdateMessage}</p>}
+                <ProductCards
+                  products={products}
+                  emptyMessage="Your published products will appear here."
+                  onReplacePhoto={handleReplacePhoto}
+                  replacingPhotoId={replacingPhotoId}
+                />
+              </>
+            )}
         </section>
       )}
     </div>
