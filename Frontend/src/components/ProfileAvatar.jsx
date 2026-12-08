@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 
 const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '')
 const PROFILE_URL = `${BACKEND_URL}/api/auth`
+const BACKEND_ASSET_URL = import.meta.env.PROD ? '/backend' : BACKEND_URL
 
 export default function ProfileAvatar({ user, role }) {
   const [photoUrl, setPhotoUrl] = useState(user?.profilePhotoUrl || '')
@@ -68,7 +69,7 @@ export default function ProfileAvatar({ user, role }) {
     }
   }
 
-  const photoSrc = photoUrl ? `${BACKEND_URL}${photoUrl}` : ''
+  const photoSrc = photoUrl ? `${BACKEND_ASSET_URL}${photoUrl}` : ''
   const initial = user?.name?.trim()?.[0]?.toUpperCase() || role[0].toUpperCase()
 
   return (

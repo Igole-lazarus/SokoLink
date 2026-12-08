@@ -4,9 +4,10 @@ import { MARKETS } from '../constants/markets.js'
 
 const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '')
 const API_URL = `${BACKEND_URL.replace(/\/$/, '')}/api/products`
+const BACKEND_ASSET_URL = import.meta.env.PROD ? '/backend' : BACKEND_URL
 
 function productPhotoUrl(photoUrl) {
-  return `${BACKEND_URL.replace(/\/$/, '')}${photoUrl}`
+  return `${BACKEND_ASSET_URL}${photoUrl}`
 }
 
 function getProductSearchText(product) {

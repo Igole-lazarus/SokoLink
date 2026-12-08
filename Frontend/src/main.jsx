@@ -9,11 +9,22 @@ const API_URL = (
   import.meta.env.VITE_API_URL || 'http://localhost:5000'
 ).replace(/\/+$/, '')
 
-axios.defaults.baseURL = API_URL
+const backendOrigins = new Set([
+  import.meta.env.VITE_BACKEND_URL,
+  import.meta.env.VITE_API_URL,
+  'http://localhost:5000',
+  'http://127.0.0.1:5000',
+].filter(Boolean).map((url) => new URL(url, window.location.origin).origin))
 
-// Automatically rewrite any hardcoded localhost URLs to your Render URL in production
+axios.defaults.baseURL = import.meta.env.PROD ? '' : API_URL
+
 axios.interceptors.request.use((config) => {
-  if (config.url?.startsWith('http://localhost:5000')) {
+  if (import.meta.env.PROD && config.url) {
+    const requestUrl = new URL(config.url, window.location.origin)
+    if (backendOrigins.has(requestUrl.origin)) {
+      config.url = `/backend${requestUrl.pathname}${requestUrl.search}${requestUrl.hash}`
+    }
+  } else if (config.url?.startsWith('http://localhost:5000')) {
     config.url = config.url.replace('http://localhost:5000', API_URL)
   } else if (config.url?.startsWith('http://127.0.0.1:5000')) {
     config.url = config.url.replace('http://127.0.0.1:5000', API_URL)
