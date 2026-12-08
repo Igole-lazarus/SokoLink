@@ -34,10 +34,27 @@ const app = express();
 // Tells Express to trust the Ngrok proxy so it allows 'secure: true' cookies to be sent over the tunnel.
 app.set('trust proxy', 1);
 
+const isHttpsBackend =
+    process.env.NODE_ENV === 'production' ||
+    String(process.env.BACKEND_URL || '').startsWith('https://');
+
 // --- Middleware ---
 // Strict CORS configuration to allow Session ID cookies to pass between React and Express
+const allowedOrigins = [
+    'https://soko-link-nine.vercel.app',
+    'http://localhost:5173',
+    process.env.FRONTEND_URL
+].filter(Boolean);
+
+const vercelPreviewRegex = /^https:\/\/soko-link-[a-z0-9-]+\.vercel\.app$/;
+
 app.use(cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin) || vercelPreviewRegex.test(origin)) {
+            return callback(null, true);
+        }
+        return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'ngrok-skip-browser-warning']
@@ -55,12 +72,9 @@ app.use(session({
     resave: false,
     saveUninitialized: false,
     cookie: {
-        // UPDATED: Must be true if your backend is running on an HTTPS URL (like Ngrok). 
-        // If testing purely on localhost for both frontend and backend, you may need to switch this to false.
-        secure: true,
+        secure: isHttpsBackend,
         httpOnly: true, // Prevents client-side JS from accessing the session cookie
-        // UPDATED: 'none' allows the browser to send cookies across different domains (e.g., localhost to ngrok)
-        sameSite: 'none'
+        sameSite: isHttpsBackend ? 'none' : 'lax'
     }
 }));
 

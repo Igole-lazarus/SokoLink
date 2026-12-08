@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { MARKETS } from '../constants/markets.js'
 import './ProfilePage.css'
 
-const PROFILE_URL = `${(import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '')}/api/auth`
+const PROFILE_URL = `${(import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '')}/api/auth`
 const dashboardPaths = {
   admin: '/admin/dashboard',
   seller: '/seller/dashboard',

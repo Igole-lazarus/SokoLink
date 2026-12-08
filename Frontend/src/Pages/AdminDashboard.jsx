@@ -5,7 +5,7 @@ import { SokoLinkLogo } from '../components/Brand.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import './AdminDashboard.css'
 
-const AUTH_URL = `${(import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '')}/api/auth`
+const AUTH_URL = `${(import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '')}/api/auth`
 
 export default function AdminDashboard() {
   const navigate = useNavigate()

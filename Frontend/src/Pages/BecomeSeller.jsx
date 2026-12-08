@@ -5,7 +5,7 @@ import { SokoLinkLogo } from '../components/Brand.jsx'
 import { MARKETS } from '../constants/markets.js'
 import './BecomeSeller.css'
 
-const API_URL = `${(import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '')}/api/auth`
+const API_URL = `${(import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '')}/api/auth`
 const emptyApplication = { shopName: '', block: '', zone: '', kakumaPart: '', market: '' }
 
 function getProfileView(user) {
