@@ -6,7 +6,8 @@ import App from './App.jsx'
 
 // Global Axios configuration for Vercel -> Render communication
 const API_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:5000'
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? '/backend' : 'http://localhost:5000')
 ).replace(/\/+$/, '')
 
 const backendOrigins = new Set([
@@ -14,6 +15,7 @@ const backendOrigins = new Set([
   import.meta.env.VITE_API_URL,
   'http://localhost:5000',
   'http://127.0.0.1:5000',
+  'https://sokolink-9.onrender.com',
 ].filter(Boolean).map((url) => new URL(url, window.location.origin).origin))
 
 axios.defaults.baseURL = import.meta.env.PROD ? '' : API_URL
