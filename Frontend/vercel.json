@@ -1,8 +1,27 @@
 {
+  "headers": [
+    {
+      "source": "/site.webmanifest",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/backend/:path*",
       "destination": "https://sokolink-9.onrender.com/:path*"
+    },
+    {
+      "source": "/site.webmanifest",
+      "destination": "/site.webmanifest"
     },
     {
       "source": "/(.*)",
