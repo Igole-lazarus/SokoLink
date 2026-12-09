@@ -159,16 +159,9 @@ passport.deserializeUser(async(id, done) => {
 
 // --- Database Connection ---
 const connectDB = async() => {
-    try {
-        const conn = await mongoose.connect(process.env.MONGO_URI);
-        console.log(`[Database] MongoDB Connected successfully on host: ${conn.connection.host}`);
-    } catch (error) {
-        console.error(`[Database] Connection Error: ${error.message}`);
-        process.exit(1);
-    }
+    const conn = await mongoose.connect(process.env.MONGO_URI);
+    console.log(`[Database] MongoDB Connected successfully on host: ${conn.connection.host}`);
 };
-
-connectDB();
 
 // --- Double Layer Security Middleware ---
 // This middleware intercepts requests and checks for BOTH the Session Cookie and the JWT.
@@ -327,6 +320,16 @@ app.use((err, req, res, next) => {
 // --- Server Initialization ---
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-    console.log(`[Server] Running in ${process.env.NODE_ENV} mode on port ${PORT}`);
-});
+const startServer = async() => {
+    try {
+        await connectDB();
+        app.listen(PORT, () => {
+            console.log(`[Server] Running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+        });
+    } catch (error) {
+        console.error(`[Database] Connection Error: ${error.message}`);
+        process.exit(1);
+    }
+};
+
+startServer();
