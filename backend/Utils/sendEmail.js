@@ -3,6 +3,25 @@ const nodemailer = require('nodemailer');
 let cachedTransporter;
 let cachedTransportKey;
 
+const getBrevoConfig = () => {
+  const apiKey = process.env.BREVO_API_KEY?.trim();
+  const from =
+    process.env.EMAIL_FROM?.trim() ||
+    process.env.EMAIL_SMTP_USER?.trim() ||
+    process.env.EMAIL_USER?.trim();
+  const replyTo = process.env.EMAIL_REPLY_TO?.trim() || from;
+
+  if (!apiKey) {
+    return null;
+  }
+
+  if (!from) {
+    throw new Error('Configure EMAIL_FROM (or EMAIL_USER) when using BREVO_API_KEY');
+  }
+
+  return { apiKey, from, replyTo };
+};
+
 const getEmailConfig = () => {
   const user = process.env.EMAIL_SMTP_USER?.trim() || process.env.EMAIL_USER?.trim();
   const pass = (
@@ -18,7 +37,7 @@ const getEmailConfig = () => {
   const replyTo = process.env.EMAIL_REPLY_TO?.trim() || from;
 
   if (!user || !pass || !from) {
-    throw new Error('Configure EMAIL_SMTP_USER, EMAIL_SMTP_PASSWORD, and EMAIL_FROM (EMAIL_USER and EMAIL_APP_PASSWORD remain supported)');
+    throw new Error('Configure BREVO_API_KEY and EMAIL_FROM, or set SMTP credentials');
   }
 
   if (!host || !Number.isInteger(port) || port < 1 || port > 65535) {
@@ -54,6 +73,63 @@ const getEmailTransporter = ({ user, pass, host, port, secure }) => {
   return cachedTransporter;
 };
 
+const sendViaBrevo = async (brevoConfig, { to, subject, text, html }) => {
+  const payload = {
+    sender: { name: 'SokoLink', email: brevoConfig.from },
+    to: [{ email: to }],
+    subject,
+    textContent: text,
+    htmlContent: html,
+  };
+
+  if (brevoConfig.replyTo) {
+    payload.replyTo = { email: brevoConfig.replyTo };
+  }
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'api-key': brevoConfig.apiKey,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(`Brevo API error (${response.status}): ${errorBody}`);
+  }
+};
+
+const deliverEmail = async ({ to, subject, text, html, headers }) => {
+  const brevoConfig = getBrevoConfig();
+  if (brevoConfig) {
+    await sendViaBrevo(brevoConfig, { to, subject, text, html });
+    return;
+  }
+
+  const mailConfig = getEmailConfig();
+  const transporter = getEmailTransporter(mailConfig);
+  const info = await transporter.sendMail({
+    from: `"SokoLink" <${mailConfig.from}>`,
+    to,
+    replyTo: mailConfig.replyTo,
+    subject,
+    headers,
+    text,
+    html,
+  });
+
+  const accepted =
+    Array.isArray(info.accepted) &&
+    info.accepted.some((address) => String(address).toLowerCase() === to.toLowerCase());
+
+  if (!accepted) {
+    throw new Error('Email provider did not accept the recipient');
+  }
+};
+
 const sendOTPEmail = async (email, otp) => {
   const recipient = String(email || '').trim();
   const safeOtp = String(otp || '').trim();
@@ -66,13 +142,8 @@ const sendOTPEmail = async (email, otp) => {
     throw new Error('OTP code is required');
   }
 
-  const mailConfig = getEmailConfig();
-  const transporter = getEmailTransporter(mailConfig);
-
   const mailOptions = {
-    from: `"SokoLink" <${mailConfig.from}>`,
     to: recipient,
-    replyTo: mailConfig.replyTo,
     subject: 'Your SokoLink verification code',
     headers: {
       'Auto-Submitted': 'auto-generated',
@@ -106,16 +177,7 @@ const sendOTPEmail = async (email, otp) => {
   };
 
   try {
-    const info = await transporter.sendMail(mailOptions);
-    const accepted =
-      Array.isArray(info.accepted) &&
-      info.accepted.some(
-        (address) => String(address).toLowerCase() === recipient.toLowerCase()
-      );
-
-    if (!accepted) {
-      throw new Error('Gmail did not accept the OTP recipient');
-    }
+    await deliverEmail(mailOptions);
   } catch (error) {
     console.error('Error sending OTP email:', error);
     throw error;
@@ -136,18 +198,14 @@ const sendPurchaseReceipt = async (email, purchase) => {
     throw new Error('Receipt recipient email address is required');
   }
 
-  const mailConfig = getEmailConfig();
   const productName = String(purchase.productName || 'SokoLink purchase');
   const receiptNumber = String(purchase.mpesaReceiptNumber || 'Not provided');
   const amount = `KES ${Number(purchase.amount).toLocaleString()}`;
   const purchasedAt = new Date(purchase.transactionDate || purchase.createdAt).toLocaleString();
-  const transporter = getEmailTransporter(mailConfig);
 
   try {
-    const info = await transporter.sendMail({
-      from: `"SokoLink" <${mailConfig.from}>`,
+    await deliverEmail({
       to: recipient,
-      replyTo: mailConfig.replyTo,
       subject: 'Your SokoLink payment receipt',
       text: [
         'Thank you for shopping with SokoLink.',
@@ -175,11 +233,6 @@ const sendPurchaseReceipt = async (email, purchase) => {
         </div>
       `,
     });
-    const accepted = Array.isArray(info.accepted)
-      && info.accepted.some((address) => String(address).toLowerCase() === recipient.toLowerCase());
-    if (!accepted) {
-      throw new Error('Email provider did not accept the purchase receipt recipient');
-    }
   } catch (error) {
     console.error('Error sending purchase receipt:', error);
     throw error;
