@@ -314,6 +314,13 @@ app.use((req, res, next) => {
 
 // Global Error Handler
 app.use((err, req, res, next) => {
+    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+        return res.status(400).json({
+            error: 'Invalid JSON',
+            message: 'Request body contains invalid JSON.'
+        });
+    }
+
     console.error(err.stack);
     res.status(500).json({
         error: 'Server Error',

@@ -5,6 +5,14 @@
       "destination": "https://sokolink-9.onrender.com/:path*"
     },
     {
+      "source": "/api/:path*",
+      "destination": "https://sokolink-9.onrender.com/api/:path*"
+    },
+    {
+      "source": "/auth/:path*",
+      "destination": "https://sokolink-9.onrender.com/auth/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
