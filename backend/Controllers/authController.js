@@ -1,77 +1,74 @@
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-const User = require("../models/User"); // Adjust path/casing if needed (e.g. ../Models/User)
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const Staff = require('../Models/Staff');
+const getJwtSecret = require('../Utils/jwtSecret');
 
-async function sendEmailSafe(mailOptions, transporter) {
-  if (!transporter) return;
+// Safely attempt email without blocking or crashing login when SMTP times out on Render
+async function sendEmailNonBlocking(sendFn) {
+  if (typeof sendFn !== 'function') return;
   try {
-    await transporter.sendMail(mailOptions);
-  } catch (mailErr) {
-    console.error("Email send failed (non-blocking):", mailErr.message);
+    await sendFn();
+  } catch (err) {
+    console.error('[Email] Non-blocking send failed:', err.message);
   }
 }
 
-const loginUser = async (req, res) => {
+const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ message: "Email and password are required" });
+      return res.status(400).json({ message: 'Email and password are required' });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-    const user = await User.findOne({ email: normalizedEmail });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await Staff.findOne({ email: normalizedEmail });
 
     if (!user || !user.password) {
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(401).json({ message: 'Invalid email or password' });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(401).json({ message: 'Invalid email or password' });
     }
 
     const token = jwt.sign(
-      { id: user._id, role: user.role || "user" },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      { id: user._id.toString(), role: user.role || 'user' },
+      getJwtSecret(),
+      { expiresIn: '7d' }
     );
 
-    res.cookie("token", token, {
+    if (req.session) {
+      req.session.userId = user._id.toString();
+    }
+
+    res.cookie('token', token, {
       httpOnly: true,
-      sameSite: "none",
+      sameSite: 'none',
       secure: true,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    const requiresOTP = Boolean(user.requiresOTP);
-
-    if (requiresOTP && typeof globalThis.mailTransporter !== "undefined") {
-      void sendEmailSafe(
-        {
-          from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-          to: user.email,
-          subject: "Your SokoLink Verification Code",
-          text: `Your verification code is: ${user.otp || ""}`,
-        },
-        globalThis.mailTransporter
-      );
-    }
-
     return res.status(200).json({
-      message: "Login successful",
+      message: 'Login successful',
       token,
-      requiresOTP,
+      requiresOTP: false,
       user: {
         id: user._id,
+        name: user.name,
         email: user.email,
-        role: user.role || "user",
+        role: user.role || 'user',
       },
     });
-  } catch (err) {
-    console.error("Error in login route:", err);
-    return res.status(500).json({ message: "Server error during login" });
+  } catch (error) {
+    console.error('Error in login route:', error);
+    return res.status(500).json({ message: 'Server error during login' });
   }
 };
 
-module.exports = { loginUser };
+module.exports = {
+  login,
+  loginUser: login,
+  sendEmailNonBlocking,
+};
