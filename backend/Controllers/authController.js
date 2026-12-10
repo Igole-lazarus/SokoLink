@@ -4,9 +4,47 @@ const jwt = require('jsonwebtoken');
 const Staff = require('../Models/Staff');
 const getJwtSecret = require('../Utils/jwtSecret');
 
-// Optional mailer helper: uses HTTPS API first (avoids Render SMTP blocks) and never blocks requests
+// Optional mailer helper: uses HTTPS APIs first (avoids Render SMTP blocks) and never blocks requests
 async function trySendEmail(mailOptions) {
   try {
+    const brevoApiKey = process.env.BREVO_API_KEY?.trim();
+    if (brevoApiKey) {
+      const senderEmail =
+        process.env.EMAIL_FROM?.trim() ||
+        process.env.EMAIL_USER?.trim() ||
+        'sokolink88@gmail.com';
+      const recipients = (Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to]).map(
+        (email) => ({ email: String(email).trim() })
+      );
+
+      const payload = {
+        sender: { name: 'SokoLink', email: senderEmail },
+        to: recipients,
+        subject: mailOptions.subject,
+        textContent: mailOptions.text,
+      };
+
+      if (mailOptions.html) {
+        payload.htmlContent = mailOptions.html;
+      }
+
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'api-key': brevoApiKey,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.text();
+        console.error('[Email] Brevo API error:', response.status, errorBody);
+      }
+      return;
+    }
+
     if (process.env.RESEND_API_KEY) {
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -30,7 +68,7 @@ async function trySendEmail(mailOptions) {
     }
 
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.warn('[Email] Skipped sending: set RESEND_API_KEY or EMAIL_USER/EMAIL_PASS');
+      console.warn('[Email] Skipped sending: set BREVO_API_KEY, RESEND_API_KEY, or EMAIL_USER/EMAIL_PASS');
       return;
     }
 
