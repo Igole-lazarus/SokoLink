@@ -119,18 +119,22 @@ const loginStaff = async (req, res) => {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
-    const token = issueAuthToken(res, req, user);
+    const otpCode = String(crypto.randomInt(100000, 999999));
+    user.otp = otpCode;
+    user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save();
+
+    void trySendEmail({
+      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      to: user.email,
+      subject: 'SokoLink Login Verification Code',
+      text: `Your login verification code is ${otpCode}`,
+    });
 
     return res.status(200).json({
-      message: 'Login successful',
-      token,
-      requiresOTP: false,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role || 'user',
-      },
+      message: 'OTP sent to your email',
+      requiresOTP: true,
+      email: user.email,
     });
   } catch (error) {
     console.error('Error in login route:', error);
@@ -195,73 +199,49 @@ const forgotPassword = async (req, res) => {
       user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000);
       await user.save();
 
+      const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${resetToken}`;
       void trySendEmail({
         from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
         to: user.email,
         subject: 'SokoLink Password Reset',
-        text: `Your password reset token is: ${resetToken}`,
+        text: `Use this link to reset your password: ${resetUrl}`,
       });
     }
 
     return res.status(200).json({
-      message: 'If an account with that email exists, password reset instructions have been sent.',
+      message: 'If an account exists for that email, a password reset link has been sent',
     });
   } catch (error) {
     console.error('Error in forgotPassword:', error);
-    return res.status(500).json({ message: 'Server error processing password reset request' });
+    return res.status(500).json({ message: 'Server error during password reset request' });
   }
 };
 
 const resetPassword = async (req, res) => {
   try {
-    const { email, token, password, newPassword } = req.body;
-    const nextPassword = password || newPassword;
-
-    if (!nextPassword || String(nextPassword).length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    const { token, password } = req.body;
+    if (!token || !password) {
+      return res.status(400).json({ message: 'Reset token and new password are required' });
     }
 
-    const query = token
-      ? { resetPasswordToken: token, resetPasswordExpires: { $gt: new Date() } }
-      : { email: String(email || '').trim().toLowerCase() };
+    const user = await Staff.findOne({
+      resetPasswordToken: token,
+      resetPasswordExpires: { $gt: new Date() },
+    });
 
-    const user = await Staff.findOne(query);
     if (!user) {
-      return res.status(400).json({ message: 'Invalid or expired reset token' });
+      return res.status(400).json({ message: 'Invalid or expired password reset token' });
     }
 
-    user.password = await bcrypt.hash(nextPassword, 10);
+    user.password = await bcrypt.hash(password, 10);
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
     await user.save();
 
-    return res.status(200).json({ message: 'Password updated successfully' });
+    return res.status(200).json({ message: 'Password has been reset successfully' });
   } catch (error) {
     console.error('Error in resetPassword:', error);
-    return res.status(500).json({ message: 'Server error resetting password' });
-  }
-};
-
-const approveBuyerToSeller = async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const updatedUser = await Staff.findByIdAndUpdate(
-      userId,
-      { role: 'seller', sellerStatus: 'approved' },
-      { new: true }
-    );
-
-    if (!updatedUser) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    return res.status(200).json({
-      message: 'User approved as seller',
-      user: updatedUser,
-    });
-  } catch (error) {
-    console.error('Error in approveBuyerToSeller:', error);
-    return res.status(500).json({ message: 'Server error approving seller application' });
+    return res.status(500).json({ message: 'Server error during password reset' });
   }
 };
 
@@ -271,5 +251,4 @@ module.exports = {
   verifyOTP,
   forgotPassword,
   resetPassword,
-  approveBuyerToSeller,
 };
