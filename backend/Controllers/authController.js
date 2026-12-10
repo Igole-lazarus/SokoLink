@@ -1,19 +1,105 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const Staff = require('../Models/Staff');
 const getJwtSecret = require('../Utils/jwtSecret');
 
-// Safely attempt email without blocking or crashing login when SMTP times out on Render
-async function sendEmailNonBlocking(sendFn) {
-  if (typeof sendFn !== 'function') return;
+// Optional mailer helper: never throws or blocks requests if SMTP times out on Render
+async function trySendEmail(mailOptions) {
   try {
-    await sendFn();
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+      return;
+    }
+    const nodemailer = require('nodemailer');
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
+    });
+    await transporter.sendMail(mailOptions);
   } catch (err) {
-    console.error('[Email] Non-blocking send failed:', err.message);
+    console.error('[Email] Non-blocking send error:', err.message);
   }
 }
 
-const login = async (req, res) => {
+function issueAuthToken(res, req, user) {
+  const token = jwt.sign(
+    { id: user._id.toString(), role: user.role || 'user' },
+    getJwtSecret(),
+    { expiresIn: '7d' }
+  );
+
+  if (req.session) {
+    req.session.userId = user._id.toString();
+  }
+
+  res.cookie('token', token, {
+    httpOnly: true,
+    sameSite: 'none',
+    secure: true,
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+
+  return token;
+}
+
+const registerStaff = async (req, res) => {
+  try {
+    const { name, email, password, role } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Name, email, and password are required' });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const existing = await Staff.findOne({ email: normalizedEmail });
+    if (existing) {
+      return res.status(409).json({ message: 'Email is already registered' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const otpCode = String(crypto.randomInt(100000, 999999));
+
+    const user = await Staff.create({
+      name: name || normalizedEmail.split('@')[0],
+      email: normalizedEmail,
+      password: hashedPassword,
+      role: role || 'user',
+      otp: otpCode,
+      otpExpires: new Date(Date.now() + 10 * 60 * 1000),
+      isVerified: false,
+    });
+
+    // Fire-and-forget so SMTP timeouts on Render do not fail registration
+    void trySendEmail({
+      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      to: user.email,
+      subject: 'SokoLink Verification Code',
+      text: `Your verification code is ${otpCode}`,
+    });
+
+    return res.status(201).json({
+      message: 'Registration successful',
+      requiresOTP: true,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role || 'user',
+      },
+    });
+  } catch (error) {
+    console.error('Error in registerStaff:', error);
+    return res.status(500).json({ message: 'Server error during registration' });
+  }
+};
+
+const loginStaff = async (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -33,22 +119,7 @@ const login = async (req, res) => {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
-    const token = jwt.sign(
-      { id: user._id.toString(), role: user.role || 'user' },
-      getJwtSecret(),
-      { expiresIn: '7d' }
-    );
-
-    if (req.session) {
-      req.session.userId = user._id.toString();
-    }
-
-    res.cookie('token', token, {
-      httpOnly: true,
-      sameSite: 'none',
-      secure: true,
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    const token = issueAuthToken(res, req, user);
 
     return res.status(200).json({
       message: 'Login successful',
@@ -67,8 +138,138 @@ const login = async (req, res) => {
   }
 };
 
+const verifyOTP = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !otp) {
+      return res.status(400).json({ message: 'Email and OTP are required' });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await Staff.findOne({ email: normalizedEmail });
+
+    if (!user || !user.otp || user.otp !== String(otp).trim()) {
+      return res.status(400).json({ message: 'Invalid verification code' });
+    }
+
+    if (user.otpExpires && new Date(user.otpExpires) < new Date()) {
+      return res.status(400).json({ message: 'Verification code has expired' });
+    }
+
+    user.isVerified = true;
+    user.otp = undefined;
+    user.otpExpires = undefined;
+    await user.save();
+
+    const token = issueAuthToken(res, req, user);
+
+    return res.status(200).json({
+      message: 'Account verified successfully',
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role || 'user',
+      },
+    });
+  } catch (error) {
+    console.error('Error in verifyOTP:', error);
+    return res.status(500).json({ message: 'Server error during OTP verification' });
+  }
+};
+
+const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ message: 'Email is required' });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await Staff.findOne({ email: normalizedEmail });
+
+    if (user) {
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      user.resetPasswordToken = resetToken;
+      user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000);
+      await user.save();
+
+      void trySendEmail({
+        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+        to: user.email,
+        subject: 'SokoLink Password Reset',
+        text: `Your password reset token is: ${resetToken}`,
+      });
+    }
+
+    return res.status(200).json({
+      message: 'If an account with that email exists, password reset instructions have been sent.',
+    });
+  } catch (error) {
+    console.error('Error in forgotPassword:', error);
+    return res.status(500).json({ message: 'Server error processing password reset request' });
+  }
+};
+
+const resetPassword = async (req, res) => {
+  try {
+    const { email, token, password, newPassword } = req.body;
+    const nextPassword = password || newPassword;
+
+    if (!nextPassword || String(nextPassword).length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    }
+
+    const query = token
+      ? { resetPasswordToken: token, resetPasswordExpires: { $gt: new Date() } }
+      : { email: String(email || '').trim().toLowerCase() };
+
+    const user = await Staff.findOne(query);
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid or expired reset token' });
+    }
+
+    user.password = await bcrypt.hash(nextPassword, 10);
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: 'Password updated successfully' });
+  } catch (error) {
+    console.error('Error in resetPassword:', error);
+    return res.status(500).json({ message: 'Server error resetting password' });
+  }
+};
+
+const approveBuyerToSeller = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const updatedUser = await Staff.findByIdAndUpdate(
+      userId,
+      { role: 'seller', sellerStatus: 'approved' },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    return res.status(200).json({
+      message: 'User approved as seller',
+      user: updatedUser,
+    });
+  } catch (error) {
+    console.error('Error in approveBuyerToSeller:', error);
+    return res.status(500).json({ message: 'Server error approving seller application' });
+  }
+};
+
 module.exports = {
-  login,
-  loginUser: login,
-  sendEmailNonBlocking,
+  registerStaff,
+  loginStaff,
+  verifyOTP,
+  forgotPassword,
+  resetPassword,
+  approveBuyerToSeller,
 };
