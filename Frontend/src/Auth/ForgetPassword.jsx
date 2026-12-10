@@ -1,12 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
+import { BACKEND_URL } from '../config/api';
 
-const BACKEND_URL = (
-  import.meta.env.VITE_BACKEND_URL ||
-  import.meta.env.VITE_API_URL ||
-  'http://localhost:5000'
-).replace(/\/+$/, '');
 
 export default function ForgotPassword() {
   const navigate = useNavigate();

@@ -1,12 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
-
-const BACKEND_URL = (
-  import.meta.env.VITE_BACKEND_URL ||
-  import.meta.env.VITE_API_URL ||
-  'http://localhost:5000'
-).replace(/\/+$/, '');
+import { BACKEND_URL } from '../config/api';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -42,7 +37,16 @@ export default function Login() {
       }
     } catch (error) {
       if (error.response) {
-        alert(`Login failed: ${error.response.data?.message || error.response.data?.error || 'Invalid credentials'}`);
+        const responseData = error.response.data;
+        const message =
+          typeof responseData === 'string'
+            ? responseData
+            : responseData?.message ||
+              responseData?.error ||
+              (error.response.status === 401
+                ? 'Invalid email or password'
+                : 'Unable to log in right now');
+        alert(`Login failed: ${message}`);
       } else {
         alert("Could not connect to the server.");
       }

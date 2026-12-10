@@ -159,7 +159,11 @@ passport.deserializeUser(async(id, done) => {
 
 // --- Database Connection ---
 const connectDB = async() => {
-    const conn = await mongoose.connect(process.env.MONGO_URI);
+    const mongoUri = process.env.MONGO_URI_ATLAS || process.env.MONGO_URI;
+    if (!mongoUri) {
+        throw new Error('MONGO_URI or MONGO_URI_ATLAS environment variable is required.');
+    }
+    const conn = await mongoose.connect(mongoUri);
     console.log(`[Database] MongoDB Connected successfully on host: ${conn.connection.host}`);
 };
 
