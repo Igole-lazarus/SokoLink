@@ -1,8 +1,7 @@
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import User from "../models/User.js"; // Adjust path to match your project
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const User = require("../models/User"); // Adjust path/casing if needed (e.g. ../Models/User)
 
-// Helper: sends email without crashing or blocking login if SMTP times out on Render
 async function sendEmailSafe(mailOptions, transporter) {
   if (!transporter) return;
   try {
@@ -12,7 +11,7 @@ async function sendEmailSafe(mailOptions, transporter) {
   }
 }
 
-export const loginUser = async (req, res) => {
+const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -45,8 +44,6 @@ export const loginUser = async (req, res) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    // Optional: if your app uses OTP verification, generate OTP here and
-    // trigger email safely without letting SMTP ETIMEDOUT kill the response
     const requiresOTP = Boolean(user.requiresOTP);
 
     if (requiresOTP && typeof globalThis.mailTransporter !== "undefined") {
@@ -76,3 +73,5 @@ export const loginUser = async (req, res) => {
     return res.status(500).json({ message: "Server error during login" });
   }
 };
+
+module.exports = { loginUser };
