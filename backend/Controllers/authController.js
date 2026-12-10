@@ -4,12 +4,36 @@ const jwt = require('jsonwebtoken');
 const Staff = require('../Models/Staff');
 const getJwtSecret = require('../Utils/jwtSecret');
 
-// Optional mailer helper: never throws or blocks requests if SMTP times out on Render
+// Optional mailer helper: uses HTTPS API first (avoids Render SMTP blocks) and never blocks requests
 async function trySendEmail(mailOptions) {
   try {
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    if (process.env.RESEND_API_KEY) {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: process.env.EMAIL_FROM || 'onboarding@resend.dev',
+          to: Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to],
+          subject: mailOptions.subject,
+          text: mailOptions.text,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.text();
+        console.error('[Email] Resend API error:', response.status, errorBody);
+      }
       return;
     }
+
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+      console.warn('[Email] Skipped sending: set RESEND_API_KEY or EMAIL_USER/EMAIL_PASS');
+      return;
+    }
+
     const nodemailer = require('nodemailer');
     const transporter = nodemailer.createTransport({
       service: 'gmail',
@@ -75,7 +99,7 @@ const registerStaff = async (req, res) => {
       isVerified: false,
     });
 
-    // Fire-and-forget so SMTP timeouts on Render do not fail registration
+    // Fire-and-forget so mail timeouts on Render do not fail registration
     void trySendEmail({
       from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
       to: user.email,
@@ -156,7 +180,7 @@ const verifyOTP = async (req, res) => {
       return res.status(400).json({ message: 'Invalid verification code' });
     }
 
-    if (user.otpExpires && new Date(user.otpExpires) < new Date()) {
+    if (!user.otpExpires || new Date(user.otpExpires) <= new Date()) {
       return res.status(400).json({ message: 'Verification code has expired' });
     }
 
