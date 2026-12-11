@@ -6,6 +6,10 @@ const MAX_SOURCES = 5;
 const productEmbeddings = new Map();
 let embeddingPipelinePromise;
 
+function isGreeting(question) {
+    return /^(?:hi|hello|hey|hiya|howdy|greetings|good\s+(?:morning|afternoon|evening))(?:\s+(?:there|assistant|sokolink))?[!,.?\s]*$/i.test(question);
+}
+
 function getEmbeddingPipeline() {
     if (!embeddingPipelinePromise) {
         embeddingPipelinePromise = import('@huggingface/transformers')
@@ -131,6 +135,13 @@ function toSource(product) {
 }
 
 async function answerProductQuestion(question) {
+    if (isGreeting(question)) {
+        return {
+            answer: 'Hi! I’m SokoLink’s marketplace assistant. I can help you find products, compare prices, and discover sellers or markets. What are you looking for?',
+            sources: []
+        };
+    }
+
     const matches = await getRelevantProducts(question);
     const sources = matches.map(({ product }) => toSource(product));
 

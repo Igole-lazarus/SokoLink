@@ -46,12 +46,6 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
       : page === 'profile'
         ? 'profile'
         : location.hash === '#activity' ? 'activity' : 'overview'
-  useEffect(() => {
-    if (role === 'buyer' && page === 'marketplace') {
-      document.getElementById('marketplace-assistant')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }, [role, page])
-
   const [user] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('user_data') || 'null')

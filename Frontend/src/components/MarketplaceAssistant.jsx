@@ -1,12 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import { BACKEND_URL } from '../config/api.js'
 import './MarketplaceAssistant.css'
 
 export default function MarketplaceAssistant() {
+  const [isOpen, setIsOpen] = useState(false)
   const [question, setQuestion] = useState('')
-  const [messages, setMessages] = useState([])
+  const [messages, setMessages] = useState([{
+    role: 'assistant',
+    content: 'Hi! I’m SokoLink’s marketplace assistant. Ask me about products, prices, sellers, or markets.'
+  }])
   const [isLoading, setIsLoading] = useState(false)
+  const questionInput = useRef(null)
+  const messagesEnd = useRef(null)
+
+  useEffect(() => {
+    if (isOpen) questionInput.current?.focus()
+  }, [isOpen])
+
+  useEffect(() => {
+    if (isOpen) messagesEnd.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [isOpen, isLoading, messages])
 
   async function submitQuestion(event) {
     event.preventDefault()
@@ -40,63 +54,96 @@ export default function MarketplaceAssistant() {
   }
 
   return (
-    <section id="marketplace-assistant" className="marketplace-assistant" aria-labelledby="marketplace-assistant-title">
-      <div className="marketplace-assistant-heading">
-        <span className="marketplace-assistant-icon" aria-hidden="true">✦</span>
-        <div>
-          <span className="marketplace-assistant-kicker">SOKOLINK AI</span>
-          <h2 id="marketplace-assistant-title">Find what you’re looking for</h2>
-          <p>Ask about products, prices, sellers, and markets in the current listings.</p>
-        </div>
-      </div>
+    <div className="marketplace-assistant">
+      {isOpen && (
+        <section
+          id="marketplace-assistant-panel"
+          className="marketplace-assistant-panel"
+          role="dialog"
+          aria-labelledby="marketplace-assistant-title"
+        >
+          <header className="marketplace-assistant-header">
+            <span className="marketplace-assistant-avatar" aria-hidden="true">✦</span>
+            <div className="marketplace-assistant-header-copy">
+              <h2 id="marketplace-assistant-title">SokoLink assistant</h2>
+              <span><i /> Here to help you shop</span>
+            </div>
+            <button
+              className="marketplace-assistant-close"
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close chat"
+            >
+              ×
+            </button>
+          </header>
 
-      <div className="marketplace-assistant-messages" aria-live="polite">
-        {!messages.length && (
-          <p className="marketplace-assistant-empty">
-            Try “Do you have locally made bags?” or ask about a specific item.
-          </p>
-        )}
-        {messages.map((message, index) => (
-          <article
-            className={`marketplace-assistant-message marketplace-assistant-message-${message.role}`}
-            key={`${message.role}-${index}`}
-            role={message.isError ? 'alert' : undefined}
-          >
-            <span>{message.role === 'user' ? 'You' : 'SokoLink assistant'}</span>
-            <p>{message.content}</p>
-            {message.sources?.length > 0 && (
-              <ul className="marketplace-assistant-sources" aria-label="Relevant product listings">
-                {message.sources.map((source) => (
-                  <li key={source.id}>
-                    <strong>{source.name}</strong>
-                    <span>KES {Number(source.price).toLocaleString()}</span>
-                    {(source.seller || source.market) && (
-                      <small>{[source.seller, source.market].filter(Boolean).join(' · ')}</small>
-                    )}
-                  </li>
-                ))}
-              </ul>
+          <div className="marketplace-assistant-messages" aria-live="polite">
+            {messages.map((message, index) => (
+              <article
+                className={`marketplace-assistant-message marketplace-assistant-message-${message.role}`}
+                key={`${message.role}-${index}`}
+                role={message.isError ? 'alert' : undefined}
+              >
+                {message.role === 'assistant' && <span className="marketplace-assistant-message-avatar" aria-hidden="true">✦</span>}
+                <div className="marketplace-assistant-bubble">
+                  <p>{message.content}</p>
+                  {message.sources?.length > 0 && (
+                    <ul className="marketplace-assistant-sources" aria-label="Relevant product listings">
+                      {message.sources.map((source) => (
+                        <li key={source.id}>
+                          <strong>{source.name}</strong>
+                          <span>KES {Number(source.price).toLocaleString()}</span>
+                          {(source.seller || source.market) && (
+                            <small>{[source.seller, source.market].filter(Boolean).join(' · ')}</small>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </article>
+            ))}
+            {isLoading && (
+              <p className="marketplace-assistant-loading" role="status">
+                <span /><span /><span /> Searching listings
+              </p>
             )}
-          </article>
-        ))}
-        {isLoading && <p className="marketplace-assistant-loading" role="status">Searching listings and preparing an answer…</p>}
-      </div>
+            <div ref={messagesEnd} />
+          </div>
 
-      <form className="marketplace-assistant-form" onSubmit={submitQuestion}>
-        <label className="visually-hidden" htmlFor="marketplace-assistant-question">Ask about marketplace products</label>
-        <textarea
-          id="marketplace-assistant-question"
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          placeholder="Ask a question about the marketplace…"
-          maxLength={1000}
-          rows={2}
-          required
-        />
-        <button type="submit" disabled={isLoading || !question.trim()}>
-          {isLoading ? 'Searching…' : 'Ask'}
-        </button>
-      </form>
-    </section>
+          <form className="marketplace-assistant-form" onSubmit={submitQuestion}>
+            <label className="visually-hidden" htmlFor="marketplace-assistant-question">Ask about marketplace products</label>
+            <textarea
+              ref={questionInput}
+              id="marketplace-assistant-question"
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder="Ask me anything about the marketplace…"
+              maxLength={1000}
+              rows={1}
+              required
+            />
+            <button type="submit" disabled={isLoading || !question.trim()} aria-label="Send message">
+              <span aria-hidden="true">↑</span>
+            </button>
+          </form>
+          <p className="marketplace-assistant-disclaimer">Answers are based on current marketplace listings.</p>
+        </section>
+      )}
+
+      <button
+        className={`marketplace-assistant-launcher${isOpen ? ' marketplace-assistant-launcher-open' : ''}`}
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        aria-expanded={isOpen}
+        aria-controls="marketplace-assistant-panel"
+        aria-label={isOpen ? 'Close SokoLink assistant' : 'Open SokoLink assistant'}
+      >
+        {isOpen
+          ? <span className="marketplace-assistant-launcher-close" aria-hidden="true">×</span>
+          : <><span className="marketplace-assistant-launcher-icon" aria-hidden="true">✦</span><span>Ask SokoLink</span></>}
+      </button>
+    </div>
   )
 }
