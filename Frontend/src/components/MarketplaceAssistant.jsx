@@ -8,7 +8,7 @@ export default function MarketplaceAssistant() {
   const [question, setQuestion] = useState('')
   const [messages, setMessages] = useState([{
     role: 'assistant',
-    content: 'Hi! I’m SokoLink’s marketplace assistant. Ask me about products, prices, sellers, or markets.'
+    content: 'Hi! I’m Dorka AI, SokoLink’s multilingual shopping assistant. Ask me about products, prices, sellers, or markets.'
   }])
   const [isLoading, setIsLoading] = useState(false)
   const questionInput = useRef(null)
@@ -65,7 +65,7 @@ export default function MarketplaceAssistant() {
           <header className="marketplace-assistant-header">
             <span className="marketplace-assistant-avatar" aria-hidden="true">✦</span>
             <div className="marketplace-assistant-header-copy">
-              <h2 id="marketplace-assistant-title">SokoLink assistant</h2>
+              <h2 id="marketplace-assistant-title">Dorka AI</h2>
               <span><i /> Here to help you shop</span>
             </div>
             <button
@@ -138,11 +138,11 @@ export default function MarketplaceAssistant() {
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-controls="marketplace-assistant-panel"
-        aria-label={isOpen ? 'Close SokoLink assistant' : 'Open SokoLink assistant'}
+        aria-label={isOpen ? 'Close Dorka AI chat' : 'Open Dorka AI chat'}
       >
         {isOpen
           ? <span className="marketplace-assistant-launcher-close" aria-hidden="true">×</span>
-          : <><span className="marketplace-assistant-launcher-icon" aria-hidden="true">✦</span><span>Ask SokoLink</span></>}
+          : <><span className="marketplace-assistant-launcher-icon" aria-hidden="true">✦</span><span>Chat with Dorka AI</span></>}
       </button>
     </div>
   )

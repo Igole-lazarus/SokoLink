@@ -20,7 +20,7 @@ The existing `EMAIL_USER` and `EMAIL_APP_PASSWORD` variables remain supported fo
 
 New product photo uploads are stored in MongoDB with the product record so they survive backend container restarts and deployments. Uploads remain limited to 5 MB and JPEG, PNG, or WebP. Existing products that reference files only on the backend's local disk may need their photos uploaded again.
 
-## Marketplace RAG assistant
+## Dorka AI marketplace assistant
 
 The buyer marketplace includes an assistant that searches product names, descriptions, prices, and seller locations in multiple languages with q8 local embeddings from `Xenova/paraphrase-multilingual-MiniLM-L12-v2`, using the maintained `@huggingface/transformers` library. OpenRouter is instructed to respond in the user's language, including greetings and small talk, while grounding marketplace answers in the retrieved listings. The embedding model downloads on first use to `~/.cache/huggingface` (override with `HF_HOME`); product vectors are cached in backend memory and rebuilt after a restart.
 
