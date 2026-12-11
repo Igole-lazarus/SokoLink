@@ -19,3 +19,14 @@ The existing `EMAIL_USER` and `EMAIL_APP_PASSWORD` variables remain supported fo
 ## Product photos
 
 New product photo uploads are stored in MongoDB with the product record so they survive backend container restarts and deployments. Uploads remain limited to 5 MB and JPEG, PNG, or WebP. Existing products that reference files only on the backend's local disk may need their photos uploaded again.
+
+## Marketplace RAG assistant
+
+The buyer marketplace includes an assistant that searches product names, descriptions, prices, and seller locations with local embeddings from `Xenova/all-MiniLM-L6-v2`, using the maintained `@huggingface/transformers` library. The matching listing details and the buyer's question are sent to OpenRouter to generate a grounded answer. The embedding model downloads on first use and its product vectors are cached in backend memory; the cache is rebuilt after a restart.
+
+Configure these backend environment variables:
+
+- `OPENROUTER_API_KEY` (required; keep it on the backend and never expose it to the frontend)
+- `OPENROUTER_MODEL` (optional; defaults to `openai/gpt-4o-mini`)
+
+The assistant endpoint is `POST /api/assistant/chat`, requires a buyer JWT, and accepts `{ "question": "..." }`. It returns an answer and the relevant product listings used as sources.

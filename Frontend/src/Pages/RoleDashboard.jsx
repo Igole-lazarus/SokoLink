@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { SokoLinkLogo } from '../components/Brand.jsx'
 import { BuyerMarketplace, BuyerPurchaseActivity, SellerProductManager, SellerSalesOverview } from '../components/Products.jsx'
+import MarketplaceAssistant from '../components/MarketplaceAssistant.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import './RoleDashboard.css'
 
@@ -285,11 +286,14 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
           </div>
 
           {page === 'marketplace' ? (
-            <BuyerMarketplace
-              onAddToCart={addToCart}
-              onBuy={(product) => beginCheckout([product])}
-              cartProductIds={cartProducts.map((product) => product._id)}
-            />
+            <>
+              <MarketplaceAssistant />
+              <BuyerMarketplace
+                onAddToCart={addToCart}
+                onBuy={(product) => beginCheckout([product])}
+                cartProductIds={cartProducts.map((product) => product._id)}
+              />
+            </>
           ) : role === 'seller' && (page === 'products' || page === 'add-product') ? (
             <SellerProductManager view={page} />
           ) : (
