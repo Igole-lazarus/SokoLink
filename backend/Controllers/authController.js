@@ -5,6 +5,7 @@ const Staff = require('../Models/Staff');
 const getJwtSecret = require('../Utils/jwtSecret');
 
 const OTP_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const RESET_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 // Optional mailer helper: uses HTTPS APIs first (avoids Render SMTP blocks) and never blocks requests
 async function trySendEmail(mailOptions) {
@@ -296,22 +297,21 @@ const forgotPassword = async (req, res) => {
     const user = await Staff.findOne({ email: normalizedEmail });
 
     if (user) {
-      const resetToken = crypto.randomBytes(32).toString('hex');
-      user.resetPasswordToken = resetToken;
-      user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000);
+      const resetPin = String(crypto.randomInt(100000, 999999));
+      user.resetCode = resetPin;
+      user.resetCodeExpires = new Date(Date.now() + RESET_CODE_TTL_MS);
       await user.save();
 
-      const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${resetToken}`;
       void trySendEmail({
         from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
         to: user.email,
-        subject: 'SokoLink Password Reset',
-        text: `Use this link to reset your password: ${resetUrl}`,
+        subject: 'SokoLink Password Reset PIN',
+        text: `Your SokoLink password reset code is ${resetPin}. It expires in 15 minutes.`,
       });
     }
 
     return res.status(200).json({
-      message: 'If an account exists for that email, a password reset link has been sent',
+      message: 'If an account exists for that email, a password reset code has been sent',
     });
   } catch (error) {
     console.error('Error in forgotPassword:', error);
@@ -321,23 +321,32 @@ const forgotPassword = async (req, res) => {
 
 const resetPassword = async (req, res) => {
   try {
-    const { token, password } = req.body;
-    if (!token || !password) {
-      return res.status(400).json({ message: 'Reset token and new password are required' });
+    const { email, code, pin, otp, token, password } = req.body;
+    const rawCode = code ?? pin ?? otp ?? token;
+
+    if (!rawCode || !password) {
+      return res.status(400).json({ message: 'Reset code and new password are required' });
     }
 
-    const user = await Staff.findOne({
-      resetPasswordToken: token,
-      resetPasswordExpires: { $gt: new Date() },
-    });
+    const normalizedCode = String(rawCode).replace(/\s+/g, '');
+    const query = {
+      resetCode: normalizedCode,
+      resetCodeExpires: { $gt: new Date() },
+    };
+
+    if (email) {
+      query.email = String(email).trim().toLowerCase();
+    }
+
+    const user = await Staff.findOne(query);
 
     if (!user) {
-      return res.status(400).json({ message: 'Invalid or expired password reset token' });
+      return res.status(400).json({ message: 'Invalid or expired password reset code' });
     }
 
     user.password = await bcrypt.hash(password, 10);
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
+    user.resetCode = undefined;
+    user.resetCodeExpires = undefined;
     await user.save();
 
     return res.status(200).json({ message: 'Password has been reset successfully' });
