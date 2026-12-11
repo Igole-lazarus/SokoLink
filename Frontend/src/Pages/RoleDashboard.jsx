@@ -310,6 +310,7 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
               {role === 'buyer'
                 ? (
                   <>
+                    <MarketplaceAssistant />
                     <BuyerMarketplace
                       onAddToCart={addToCart}
                       onBuy={(product) => beginCheckout([product])}
