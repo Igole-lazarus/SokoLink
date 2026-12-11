@@ -4,6 +4,8 @@ const jwt = require('jsonwebtoken');
 const Staff = require('../Models/Staff');
 const getJwtSecret = require('../Utils/jwtSecret');
 
+const OTP_TTL_MS = 30 * 60 * 1000; // 30 minutes
+
 // Optional mailer helper: uses HTTPS APIs first (avoids Render SMTP blocks) and never blocks requests
 async function trySendEmail(mailOptions) {
   try {
@@ -133,7 +135,7 @@ const registerStaff = async (req, res) => {
       password: hashedPassword,
       role: role || 'user',
       otp: otpCode,
-      otpExpires: new Date(Date.now() + 10 * 60 * 1000),
+      otpExpires: new Date(Date.now() + OTP_TTL_MS),
       isVerified: false,
     });
 
@@ -183,7 +185,7 @@ const loginStaff = async (req, res) => {
 
     const otpCode = String(crypto.randomInt(100000, 999999));
     user.otp = otpCode;
-    user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+    user.otpExpires = new Date(Date.now() + OTP_TTL_MS);
     await user.save();
 
     void trySendEmail({
@@ -204,6 +206,43 @@ const loginStaff = async (req, res) => {
   }
 };
 
+const resendOTP = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ message: 'Email is required' });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await Staff.findOne({ email: normalizedEmail });
+
+    if (!user) {
+      return res.status(404).json({ message: 'Account not found' });
+    }
+
+    const otpCode = String(crypto.randomInt(100000, 999999));
+    user.otp = otpCode;
+    user.otpExpires = new Date(Date.now() + OTP_TTL_MS);
+    await user.save();
+
+    void trySendEmail({
+      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      to: user.email,
+      subject: 'SokoLink Verification Code',
+      text: `Your new verification code is ${otpCode}`,
+    });
+
+    return res.status(200).json({
+      message: 'A new verification code has been sent to your email',
+      requiresOTP: true,
+      email: user.email,
+    });
+  } catch (error) {
+    console.error('Error in resendOTP:', error);
+    return res.status(500).json({ message: 'Server error resending verification code' });
+  }
+};
+
 const verifyOTP = async (req, res) => {
   try {
     const { email, otp } = req.body;
@@ -212,14 +251,15 @@ const verifyOTP = async (req, res) => {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
+    const normalizedOtp = String(otp).replace(/\s+/g, '');
     const user = await Staff.findOne({ email: normalizedEmail });
 
-    if (!user || !user.otp || user.otp !== String(otp).trim()) {
+    if (!user || !user.otp || String(user.otp).trim() !== normalizedOtp) {
       return res.status(400).json({ message: 'Invalid verification code' });
     }
 
-    if (!user.otpExpires || new Date(user.otpExpires) <= new Date()) {
-      return res.status(400).json({ message: 'Verification code has expired' });
+    if (!user.otpExpires || new Date(user.otpExpires).getTime() <= Date.now()) {
+      return res.status(400).json({ message: 'Verification code has expired. Please request a new code.' });
     }
 
     user.isVerified = true;
@@ -333,6 +373,7 @@ const approveBuyerToSeller = async (req, res) => {
 module.exports = {
   registerStaff,
   loginStaff,
+  resendOTP,
   verifyOTP,
   forgotPassword,
   resetPassword,
