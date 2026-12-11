@@ -22,7 +22,7 @@ New product photo uploads are stored in MongoDB with the product record so they 
 
 ## Marketplace RAG assistant
 
-The buyer marketplace includes an assistant that searches product names, descriptions, prices, and seller locations with local embeddings from `Xenova/all-MiniLM-L6-v2`, using the maintained `@huggingface/transformers` library. The matching listing details and the buyer's question are sent to OpenRouter to generate a grounded answer. The embedding model downloads on first use and its product vectors are cached in backend memory; the cache is rebuilt after a restart.
+The buyer marketplace includes an assistant that searches product names, descriptions, prices, and seller locations in multiple languages with q8 local embeddings from `Xenova/paraphrase-multilingual-MiniLM-L12-v2`, using the maintained `@huggingface/transformers` library. OpenRouter is instructed to respond in the user's language, including greetings and small talk, while grounding marketplace answers in the retrieved listings. The embedding model downloads on first use to `~/.cache/huggingface` (override with `HF_HOME`); product vectors are cached in backend memory and rebuilt after a restart.
 
 Configure these backend environment variables:
 
