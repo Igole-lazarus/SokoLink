@@ -40,7 +40,7 @@ export default function MarketplaceAssistant() {
   }
 
   return (
-    <section className="marketplace-assistant" aria-labelledby="marketplace-assistant-title">
+    <section id="marketplace-assistant" className="marketplace-assistant" aria-labelledby="marketplace-assistant-title">
       <div className="marketplace-assistant-heading">
         <span className="marketplace-assistant-icon" aria-hidden="true">✦</span>
         <div>

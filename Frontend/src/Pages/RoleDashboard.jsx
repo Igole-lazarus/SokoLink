@@ -48,7 +48,7 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
         : location.hash === '#activity' ? 'activity' : 'overview'
   useEffect(() => {
     if (role === 'buyer' && page === 'marketplace') {
-      document.getElementById('marketplace-search')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      document.getElementById('marketplace-assistant')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }, [role, page])
 
