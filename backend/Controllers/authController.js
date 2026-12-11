@@ -135,7 +135,7 @@ const registerStaff = async (req, res) => {
       password: hashedPassword,
       role: role || 'user',
       otp: otpCode,
-      otpExpires: new Date(Date.now() + OTP_TTL_MS),
+      otpExpiry: new Date(Date.now() + OTP_TTL_MS),
       isVerified: false,
     });
 
@@ -185,7 +185,7 @@ const loginStaff = async (req, res) => {
 
     const otpCode = String(crypto.randomInt(100000, 999999));
     user.otp = otpCode;
-    user.otpExpires = new Date(Date.now() + OTP_TTL_MS);
+    user.otpExpiry = new Date(Date.now() + OTP_TTL_MS);
     await user.save();
 
     void trySendEmail({
@@ -222,7 +222,7 @@ const resendOTP = async (req, res) => {
 
     const otpCode = String(crypto.randomInt(100000, 999999));
     user.otp = otpCode;
-    user.otpExpires = new Date(Date.now() + OTP_TTL_MS);
+    user.otpExpiry = new Date(Date.now() + OTP_TTL_MS);
     await user.save();
 
     void trySendEmail({
@@ -258,13 +258,13 @@ const verifyOTP = async (req, res) => {
       return res.status(400).json({ message: 'Invalid verification code' });
     }
 
-    if (!user.otpExpires || new Date(user.otpExpires).getTime() <= Date.now()) {
+    if (!user.otpExpiry || new Date(user.otpExpiry).getTime() <= Date.now()) {
       return res.status(400).json({ message: 'Verification code has expired. Please request a new code.' });
     }
 
     user.isVerified = true;
-    user.otp = undefined;
-    user.otpExpires = undefined;
+    user.otp = null;
+    user.otpExpiry = null;
     await user.save();
 
     const token = issueAuthToken(res, req, user);
