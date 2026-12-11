@@ -164,7 +164,6 @@ export default function BecomeSeller() {
     <main className="seller-onboarding-page">
       <header className="seller-onboarding-header">
         <SokoLinkLogo />
-        <Link className="seller-home-link" to="/">Back to SokoLink</Link>
       </header>
 
       <div className="seller-onboarding-layout">

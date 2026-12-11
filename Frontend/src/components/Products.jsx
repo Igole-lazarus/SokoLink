@@ -71,6 +71,12 @@ function ProductCards({
             className="product-card-photo"
             src={productPhotoUrl(product.photoUrl)}
             alt={product.name}
+            onError={(event) => {
+              const isColgateProduct = /^(?:calgate|colgate)$/i.test(product.name.trim())
+              if (isColgateProduct && !event.currentTarget.src.endsWith('/products/colgate.png')) {
+                event.currentTarget.src = '/products/colgate.png'
+              }
+            }}
           />
           <div className="product-card-content">
             {onReplacePhoto && (

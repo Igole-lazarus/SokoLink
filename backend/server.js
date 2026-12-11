@@ -27,6 +27,7 @@ const Staff = require('./Models/Staff');
 const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
 const assistantRoutes = require('./routes/assistantRoutes');
+const fixColgateProduct = require('./Utils/colgateProductMigration');
 const getJwtSecret = require('./Utils/jwtSecret');
 
 const app = express();
@@ -336,6 +337,10 @@ const PORT = process.env.PORT || 5000;
 const startServer = async() => {
     try {
         await connectDB();
+        const fixedColgateProducts = await fixColgateProduct();
+        if (fixedColgateProducts > 0) {
+            console.log(`[Products] Corrected ${fixedColgateProducts} Colgate listing(s) and refreshed their photos.`);
+        }
         app.listen(PORT, () => {
             console.log(`[Server] Running in ${process.env.NODE_ENV} mode on port ${PORT}`);
         });
