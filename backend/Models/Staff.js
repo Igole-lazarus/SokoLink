@@ -75,6 +75,14 @@ const staffSchema = new mongoose.Schema({
         type: Date,
         default: null
     },
+    resetCode: {
+        type: String,
+        default: null
+    },
+    resetCodeExpires: {
+        type: Date,
+        default: null
+    },
     isVerified: {
         type: Boolean,
         default: false
