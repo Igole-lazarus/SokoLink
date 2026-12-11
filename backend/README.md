@@ -16,6 +16,10 @@ Configure these backend environment variables in the hosting dashboard:
 
 The existing `EMAIL_USER` and `EMAIL_APP_PASSWORD` variables remain supported for Gmail SMTP.
 
+## Google sign-in
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the backend. The production OAuth redirect URI is `https://sokolink-9.onrender.com/auth/google/callback`; add this exact URL under Authorized redirect URIs in Google Cloud Console. `BACKEND_URL` and `FRONTEND_URL` can override the deployment defaults. The backend normalizes these to their URL origins so an accidental path suffix cannot corrupt the OAuth callback.
+
 ## Product photos
 
 New product photo uploads are stored in MongoDB with the product record so they survive backend container restarts and deployments. Uploads remain limited to 5 MB and JPEG, PNG, or WebP. Existing products that reference files only on the backend's local disk may need their photos uploaded again.

@@ -28,9 +28,11 @@ const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
 const assistantRoutes = require('./routes/assistantRoutes');
 const fixColgateProduct = require('./Utils/colgateProductMigration');
+const getOAuthUrls = require('./Utils/oauthUrls');
 const getJwtSecret = require('./Utils/jwtSecret');
 
 const app = express();
+const { backendUrl, frontendUrl } = getOAuthUrls();
 
 // --- CRITICAL FIX FOR NGROK ---
 // Tells Express to trust the Ngrok proxy so it allows 'secure: true' cookies to be sent over the tunnel.
@@ -38,13 +40,14 @@ app.set('trust proxy', 1);
 
 const isHttpsBackend =
     process.env.NODE_ENV === 'production' ||
-    String(process.env.BACKEND_URL || '').startsWith('https://');
+    backendUrl.startsWith('https://');
 
 // --- Middleware ---
 // Strict CORS configuration to allow Session ID cookies to pass between React and Express
 const allowedOrigins = new Set([
     'https://soko-link-nine.vercel.app',
     'http://localhost:5173',
+    frontendUrl,
     ...(process.env.FRONTEND_URL || '').split(','),
     ...(process.env.FRONTEND_URLS || '').split(',')
 ].map(origin => origin.trim().replace(/\/+$/, '')).filter(Boolean));
@@ -90,7 +93,7 @@ app.use(passport.session());
 passport.use(new GoogleStrategy({
         clientID: process.env.GOOGLE_CLIENT_ID,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-        callbackURL: `${process.env.BACKEND_URL}/auth/google/callback`
+        callbackURL: `${backendUrl}/auth/google/callback`
     },
     async(accessToken, refreshToken, profile, done) => {
         try {
@@ -223,7 +226,7 @@ app.get('/api/users', requireDoubleLayerAuth, async(req, res) => {
 app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
 
 app.get('/auth/google/callback',
-    passport.authenticate('google', { failureRedirect: `${process.env.FRONTEND_URL}/login` }),
+    passport.authenticate('google', { failureRedirect: `${frontendUrl}/login` }),
     (req, res) => {
         const user = {
             id: req.user._id,
@@ -237,7 +240,7 @@ app.get('/auth/google/callback',
             { expiresIn: '1d' }
         );
         const authState = new URLSearchParams({ token, user: JSON.stringify(user) });
-        res.redirect(`${process.env.FRONTEND_URL}/dashboard#${authState.toString()}`);
+        res.redirect(`${frontendUrl}/dashboard#${authState.toString()}`);
     }
 );
 
@@ -245,9 +248,9 @@ app.get('/auth/google/callback',
 app.get('/auth/facebook', passport.authenticate('facebook', { scope: ['email'] }));
 
 app.get('/auth/facebook/callback',
-    passport.authenticate('facebook', { failureRedirect: `${process.env.FRONTEND_URL}/login` }),
+    passport.authenticate('facebook', { failureRedirect: `${frontendUrl}/login` }),
     (req, res) => {
-        res.redirect(`${process.env.FRONTEND_URL}/dashboard`);
+        res.redirect(`${frontendUrl}/dashboard`);
     }
 );
 
@@ -256,7 +259,7 @@ app.get('/auth/tiktok', (req, res) => {
     const csrfState = Math.random().toString(36).substring(7);
     res.cookie('csrfState', csrfState, { maxAge: 60000 });
 
-    const url = `https://www.tiktok.com/v2/auth/authorize/?client_key=${process.env.TIKTOK_CLIENT_KEY}&scope=user.info.basic&response_type=code&redirect_uri=${process.env.BACKEND_URL}/auth/tiktok/callback&state=${csrfState}`;
+    const url = `https://www.tiktok.com/v2/auth/authorize/?client_key=${process.env.TIKTOK_CLIENT_KEY}&scope=user.info.basic&response_type=code&redirect_uri=${backendUrl}/auth/tiktok/callback&state=${csrfState}`;
     res.redirect(url);
 });
 
@@ -270,7 +273,7 @@ app.get('/auth/tiktok/callback', async(req, res) => {
             client_secret: process.env.TIKTOK_CLIENT_SECRET,
             code: code,
             grant_type: 'authorization_code',
-            redirect_uri: `${process.env.BACKEND_URL}/auth/tiktok/callback`
+            redirect_uri: `${backendUrl}/auth/tiktok/callback`
         }, { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
 
         const accessToken = tokenResponse.data.access_token;
@@ -296,12 +299,12 @@ app.get('/auth/tiktok/callback', async(req, res) => {
         // Establish passport session login manually for TikTok
         req.login(existingStaff, (err) => {
             if (err) throw err;
-            res.redirect(`${process.env.FRONTEND_URL}/dashboard`);
+            res.redirect(`${frontendUrl}/dashboard`);
         });
 
     } catch (error) {
         console.error("TikTok Auth Error:", error);
-        res.redirect(`${process.env.FRONTEND_URL}/login`);
+        res.redirect(`${frontendUrl}/login`);
     }
 });
 
