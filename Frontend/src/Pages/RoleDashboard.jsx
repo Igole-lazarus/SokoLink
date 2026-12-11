@@ -67,9 +67,12 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
   })
   const [cartMessage, setCartMessage] = useState('')
   const [isCartOpen, setIsCartOpen] = useState(false)
+  const [isBuyerMenuOpen, setIsBuyerMenuOpen] = useState(false)
   const [checkoutProducts, setCheckoutProducts] = useState(null)
   const [orderSuccessful, setOrderSuccessful] = useState(false)
   const cartButtonRef = useRef(null)
+  const buyerMenuToggleRef = useRef(null)
+  const buyerTopbarRef = useRef(null)
   const dialogCloseRef = useRef(null)
   const isBuyerDialogOpen = role === 'buyer' && (isCartOpen || checkoutProducts !== null)
 
@@ -101,6 +104,30 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [isBuyerDialogOpen])
+
+  useEffect(() => {
+    if (!isBuyerMenuOpen) return undefined
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setIsBuyerMenuOpen(false)
+        buyerMenuToggleRef.current?.focus()
+      }
+    }
+
+    function handlePointerDown(event) {
+      if (!buyerTopbarRef.current?.contains(event.target)) {
+        setIsBuyerMenuOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('pointerdown', handlePointerDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('pointerdown', handlePointerDown)
+    }
+  }, [isBuyerMenuOpen])
   const [showSellerApprovalNotice, setShowSellerApprovalNotice] = useState(() => {
     try {
       const savedUser = JSON.parse(localStorage.getItem('user_data') || 'null')
@@ -202,17 +229,21 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
       )}
 
       <section className="role-main" id="overview">
-        <header className="role-topbar">
+        <header className="role-topbar" ref={role === 'buyer' ? buyerTopbarRef : undefined}>
           {role === 'buyer'
             ? <SokoLinkLogo className="buyer-topbar-brand" />
             : <Link to="/" className="role-back-link">← SokoLink home</Link>}
           {role === 'buyer' && (
-            <nav className="buyer-topbar-nav" aria-label="Buyer dashboard navigation">
+            <nav
+              className={`buyer-topbar-nav${isBuyerMenuOpen ? ' is-open' : ''}`}
+              id="buyer-dashboard-navigation"
+              aria-label="Buyer dashboard navigation"
+            >
               <button
                 ref={cartButtonRef}
                 className="buyer-topbar-cart"
                 type="button"
-                onClick={openCart}
+                onClick={() => { setIsBuyerMenuOpen(false); openCart() }}
                 aria-haspopup="dialog"
                 aria-expanded={isBuyerDialogOpen}
               >
@@ -224,15 +255,34 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
                   to={item.to}
                   key={item.id}
                   aria-current={activeNavigationItem === item.id ? 'page' : undefined}
-                  onClick={item.id === 'marketplace' && page === 'marketplace'
-                    ? () => document.getElementById('marketplace-search')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                    : undefined}
+                  onClick={(event) => {
+                    setIsBuyerMenuOpen(false)
+                    if (item.id === 'marketplace' && page === 'marketplace') {
+                      event.preventDefault()
+                      document.getElementById('marketplace-search')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }
+                  }}
                 >
                   {item.label}
                 </Link>
               ))}
-              <button className="buyer-topbar-signout" type="button" onClick={signOut}>Sign out</button>
+              <button className="buyer-topbar-signout" type="button" onClick={() => { setIsBuyerMenuOpen(false); signOut() }}>Sign out</button>
             </nav>
+          )}
+          {role === 'buyer' && (
+            <button
+              ref={buyerMenuToggleRef}
+              className={`buyer-menu-toggle${isBuyerMenuOpen ? ' is-open' : ''}`}
+              type="button"
+              aria-label={isBuyerMenuOpen ? 'Close dashboard menu' : 'Open dashboard menu'}
+              aria-expanded={isBuyerMenuOpen}
+              aria-controls="buyer-dashboard-navigation"
+              onClick={() => setIsBuyerMenuOpen((isOpen) => !isOpen)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
           )}
           <span className="role-status"><i /> Account active</span>
         </header>
