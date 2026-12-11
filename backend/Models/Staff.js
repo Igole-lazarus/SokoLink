@@ -37,6 +37,11 @@ const staffSchema = new mongoose.Schema({
         unique: true,
         sparse: true
     },
+    facebookId: {
+        type: String,
+        unique: true,
+        sparse: true
+    },
     name: {
         type: String,
         default: 'New User',

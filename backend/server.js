@@ -32,7 +32,7 @@ const getOAuthUrls = require('./Utils/oauthUrls');
 const getJwtSecret = require('./Utils/jwtSecret');
 
 const app = express();
-const { backendUrl, frontendUrl } = getOAuthUrls();
+const { backendUrl, frontendUrl, facebookCallbackUrl } = getOAuthUrls();
 
 // --- CRITICAL FIX FOR NGROK ---
 // Tells Express to trust the Ngrok proxy so it allows 'secure: true' cookies to be sent over the tunnel.
@@ -124,25 +124,41 @@ passport.use(new GoogleStrategy({
 passport.use(new FacebookStrategy({
         clientID: process.env.FACEBOOK_APP_ID,
         clientSecret: process.env.FACEBOOK_APP_SECRET,
-        callbackURL: process.env.FACEBOOK_CALLBACK_URL,
+        callbackURL: facebookCallbackUrl,
         profileFields: ['id', 'displayName', 'emails']
     },
     async(accessToken, refreshToken, profile, done) => {
         try {
-            let existingStaff = await Staff.findOne({ facebookId: profile.id });
-
+            const existingStaff = await Staff.findOne({ facebookId: profile.id });
             if (existingStaff) {
                 return done(null, existingStaff);
-            } else {
-                const newStaff = await new Staff({
-                    facebookId: profile.id,
-                    email: profile.emails && profile.emails.length > 0 ? profile.emails[0].value : '',
-                    name: profile.displayName,
-                    isVerified: true
-                }).save();
-
-                return done(null, newStaff);
             }
+
+            const email = profile.emails?.[0]?.value?.trim().toLowerCase();
+            if (!email) return done(null, false);
+
+            const accountWithEmail = await Staff.findOne({ email });
+            if (accountWithEmail) {
+                if (accountWithEmail.facebookId && accountWithEmail.facebookId !== profile.id) {
+                    return done(null, false);
+                }
+
+                accountWithEmail.facebookId = profile.id;
+                accountWithEmail.isVerified = true;
+                await accountWithEmail.save();
+                return done(null, accountWithEmail);
+            }
+
+            const password = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+            const newStaff = await new Staff({
+                facebookId: profile.id,
+                email,
+                name: profile.displayName || email.split('@')[0],
+                password,
+                isVerified: true
+            }).save();
+
+            return done(null, newStaff);
         } catch (error) {
             console.error("Error during Facebook Authentication:", error);
             return done(error, null);
@@ -162,6 +178,22 @@ passport.deserializeUser(async(id, done) => {
         done(error, null);
     }
 });
+
+function getDashboardAuthRedirect(user) {
+    const userData = {
+        id: String(user._id),
+        email: user.email,
+        name: user.name,
+        role: user.role
+    };
+    const token = jwt.sign(
+        { id: userData.id, role: userData.role },
+        getJwtSecret(),
+        { expiresIn: '1d' }
+    );
+    const authState = new URLSearchParams({ token, user: JSON.stringify(userData) });
+    return `${frontendUrl}/dashboard#${authState.toString()}`;
+}
 
 // --- Database Connection ---
 const connectDB = async() => {
@@ -228,19 +260,7 @@ app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'em
 app.get('/auth/google/callback',
     passport.authenticate('google', { failureRedirect: `${frontendUrl}/login` }),
     (req, res) => {
-        const user = {
-            id: req.user._id,
-            email: req.user.email,
-            name: req.user.name,
-            role: req.user.role
-        };
-        const token = jwt.sign(
-            { id: req.user._id, role: req.user.role },
-            getJwtSecret(),
-            { expiresIn: '1d' }
-        );
-        const authState = new URLSearchParams({ token, user: JSON.stringify(user) });
-        res.redirect(`${frontendUrl}/dashboard#${authState.toString()}`);
+        res.redirect(getDashboardAuthRedirect(req.user));
     }
 );
 
@@ -250,7 +270,7 @@ app.get('/auth/facebook', passport.authenticate('facebook', { scope: ['email'] }
 app.get('/auth/facebook/callback',
     passport.authenticate('facebook', { failureRedirect: `${frontendUrl}/login` }),
     (req, res) => {
-        res.redirect(`${frontendUrl}/dashboard`);
+        res.redirect(getDashboardAuthRedirect(req.user));
     }
 );
 
