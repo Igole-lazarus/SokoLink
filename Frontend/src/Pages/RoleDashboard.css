@@ -1422,6 +1422,15 @@
   .role-dashboard-seller .role-sidebar.is-open {
     transform: translateX(0);
   }
+  .role-dashboard-seller .seller-menu-toggle {
+    position: relative;
+    z-index: 81;
+  }
+  .role-dashboard-seller .seller-menu-toggle.is-open {
+    border-color: #e87963;
+    background: #fff0ea;
+    color: #303b69;
+  }
   .role-dashboard-seller .role-sidebar-context { margin-top: 0; padding: 15px 14px; }
   .role-dashboard-seller .role-sidebar-context strong { font-size: 15px; }
   .role-dashboard-seller .role-status { display: none; }
