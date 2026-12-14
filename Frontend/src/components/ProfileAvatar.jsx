@@ -10,7 +10,31 @@ export default function ProfileAvatar({ user, role }) {
   const [photoUrl, setPhotoUrl] = useState(user?.profilePhotoUrl || '')
   const [errorMessage, setErrorMessage] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+  const [isPhotoViewerOpen, setIsPhotoViewerOpen] = useState(false)
   const photoInput = useRef(null)
+  const photoViewButton = useRef(null)
+  const photoViewerCloseButton = useRef(null)
+
+  useEffect(() => {
+    if (!isPhotoViewerOpen) return undefined
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    photoViewerCloseButton.current?.focus()
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setIsPhotoViewerOpen(false)
+        photoViewButton.current?.focus()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isPhotoViewerOpen])
 
   useEffect(() => {
     let isMounted = true
@@ -105,9 +129,19 @@ export default function ProfileAvatar({ user, role }) {
           <strong>{user?.name || `${role[0].toUpperCase()}${role.slice(1)} account`}</strong>
           <small>{isSaving ? 'Updating account…' : `${role} account`}</small>
           {photoUrl && (
-            <button className="role-account-remove-photo" type="button" onClick={handleRemovePhoto} disabled={isSaving}>
-              Remove photo
-            </button>
+            <>
+              <button
+                ref={photoViewButton}
+                className="role-account-view-photo"
+                type="button"
+                onClick={() => setIsPhotoViewerOpen(true)}
+              >
+                View photo
+              </button>
+              <button className="role-account-remove-photo" type="button" onClick={handleRemovePhoto} disabled={isSaving}>
+                Remove photo
+              </button>
+            </>
           )}
           <Link
             className="role-account-edit-profile"
@@ -118,6 +152,41 @@ export default function ProfileAvatar({ user, role }) {
         </div>
       </div>
       {errorMessage && <p className="role-profile-error" role="alert">{errorMessage}</p>}
+      {isPhotoViewerOpen && photoSrc && (
+        <div
+          className="profile-photo-viewer-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setIsPhotoViewerOpen(false)
+              photoViewButton.current?.focus()
+            }
+          }}
+        >
+          <section
+            className="profile-photo-viewer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-photo-viewer-title"
+          >
+            <header className="profile-photo-viewer-header">
+              <h2 id="profile-photo-viewer-title">Profile photo</h2>
+              <button
+                ref={photoViewerCloseButton}
+                className="profile-photo-viewer-close"
+                type="button"
+                aria-label="Close profile photo"
+                onClick={() => {
+                  setIsPhotoViewerOpen(false)
+                  photoViewButton.current?.focus()
+                }}
+              >
+                ×
+              </button>
+            </header>
+            <img className="profile-photo-viewer-image" src={photoSrc} alt={`${user?.name || 'User'} profile`} />
+          </section>
+        </div>
+      )}
     </div>
   )
 }
