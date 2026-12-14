@@ -224,7 +224,6 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
     <main className={`role-dashboard role-dashboard-${role}${role === 'seller' && !isSellerMenuOpen ? ' seller-menu-closed' : ''}`}>
       {role === 'seller' && (
         <aside className={`role-sidebar${isSellerMenuOpen ? ' is-open' : ''}`}>
-          <SokoLinkLogo />
           <div className="role-sidebar-context">
             <span>SELLER WORKSPACE</span>
             <strong>Shop management</strong>
@@ -255,7 +254,7 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
         <header className="role-topbar" ref={role === 'buyer' ? buyerTopbarRef : undefined}>
           {role === 'buyer'
             ? <SokoLinkLogo className="buyer-topbar-brand" />
-            : null}
+            : <SokoLinkLogo className="seller-topbar-brand" />}
           {role === 'buyer' && (
             <nav
               className={`buyer-topbar-nav${isBuyerMenuOpen ? ' is-open' : ''}`}

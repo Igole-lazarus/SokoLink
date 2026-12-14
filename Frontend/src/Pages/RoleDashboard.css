@@ -118,10 +118,10 @@
 
 .role-sidebar-context { display: none; }
 .role-dashboard-seller .role-sidebar-context {
-  margin-top: 31px;
-  padding: 15px 16px;
+  margin-top: 0;
+  padding: 17px 16px;
   display: grid;
-  gap: 7px;
+  gap: 6px;
   border-radius: 13px;
   background: linear-gradient(120deg, #303b69, #4d59be);
   box-shadow: 0 8px 18px rgba(48, 59, 105, 0.18);
@@ -152,7 +152,7 @@
 }
 
 .role-profile { min-width: 0; }
-.role-dashboard-seller .role-account { margin-top: 18px; padding: 16px 7px 18px; border-bottom: 1px solid var(--role-line); }
+.role-dashboard-seller .role-account { margin-top: 18px; padding: 14px 7px 17px; border-bottom: 1px solid var(--role-line); }
 .role-dashboard-seller .role-account-details strong { font-size: 14px; }
 .role-dashboard-seller .role-account-details small { color: #6f7890; font-size: 12px; }
 .role-account-avatar-wrap { position: relative; flex: 0 0 auto; }
@@ -247,7 +247,7 @@
 }
 
 .role-nav { display: grid; gap: 5px; margin-top: 30px; }
-.role-dashboard-seller .role-nav { gap: 7px; margin-top: 22px; }
+.role-dashboard-seller .role-nav { gap: 7px; margin-top: 24px; }
 .role-nav-heading {
   margin: 0 0 5px 12px;
   color: #858da4;
@@ -433,6 +433,7 @@
 }
 .role-dashboard-buyer .role-topbar { gap: 20px; }
 .buyer-topbar-brand { flex: 0 0 auto; }
+.seller-topbar-brand { flex: 0 0 auto; }
 .buyer-topbar-nav {
   min-width: 0;
   margin-left: auto;
@@ -1326,7 +1327,6 @@
     border-right: 0;
     border-bottom: 1px solid var(--role-line);
   }
-  .role-dashboard-seller .role-sidebar { gap: 9px; }
   .role-dashboard-seller .role-sidebar {
     position: fixed;
     top: 0;
@@ -1334,6 +1334,11 @@
     z-index: 80;
     width: min(290px, calc(100vw - 56px));
     height: 100vh;
+    padding: 24px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
     overflow-y: auto;
     border-right: 1px solid var(--role-line);
     border-bottom: 0;
@@ -1345,13 +1350,12 @@
   .role-dashboard-seller .role-sidebar.is-open {
     transform: translateX(0);
   }
-  .role-dashboard-seller .role-sidebar-context { grid-column: 1 / -1; margin-top: 3px; padding: 11px 13px; }
+  .role-dashboard-seller .role-sidebar-context { margin-top: 0; padding: 15px 14px; }
   .role-dashboard-seller .role-sidebar-context strong { font-size: 15px; }
   .role-dashboard-seller .role-status { display: none; }
   .role-sidebar .brand { font-size: 18px; }
   .role-sidebar .brand-mark { width: 31px; height: 31px; }
-  .role-dashboard-buyer .role-sidebar .sokolink-brand svg,
-  .role-dashboard-seller .role-sidebar .sokolink-brand svg { width: 31px; height: 31px; }
+  .role-dashboard-buyer .role-sidebar .sokolink-brand svg { width: 31px; height: 31px; }
   .role-dashboard-buyer .sokolink-wordmark,
   .role-dashboard-seller .sokolink-wordmark { font-size: 18px; }
   .role-profile { grid-column: 1 / -1; }
@@ -1379,12 +1383,22 @@
   .role-dashboard-buyer .role-nav { grid-column: 1 / -1; flex-wrap: wrap; gap: 5px; margin: 0; }
   .role-dashboard-buyer .role-nav-link { min-height: 42px; flex: 1 1 calc(50% - 5px); padding: 0 9px; gap: 8px; font-size: 12px; }
   .role-dashboard-buyer .role-nav-link > span { width: 25px; height: 25px; flex-basis: 25px; font-size: 13px; }
-  .role-dashboard-seller .role-nav { grid-column: 1 / -1; flex-wrap: wrap; gap: 5px; margin: 0; }
-  .role-dashboard-seller .role-nav-heading { display: none; }
-  .role-dashboard-seller .role-nav-link { min-height: 42px; flex: 1 1 calc(50% - 5px); padding: 0 9px; gap: 8px; font-size: 12px; }
-  .role-dashboard-seller .role-nav-link > span:first-child { width: 25px; height: 25px; flex-basis: 25px; font-size: 13px; }
+  .role-dashboard-seller .role-nav { width: 100%; margin: 22px 0 0; display: grid; gap: 6px; }
+  .role-dashboard-seller .role-nav-heading { display: block; margin-left: 10px; }
+  .role-dashboard-seller .role-nav-link { min-height: 46px; padding: 0 10px; gap: 10px; font-size: 13px; }
+  .role-dashboard-seller .role-nav-link > span:first-child { width: 27px; height: 27px; flex-basis: 27px; font-size: 13px; }
   .role-dashboard-seller .role-nav-arrow { display: none !important; }
+  .role-dashboard-seller .role-signout { margin-top: auto; }
+  .role-dashboard-seller .seller-topbar-brand .sokolink-wordmark { font-size: 18px; }
   .role-topbar { height: 51px; padding: 0 20px; }
+  .role-dashboard-seller .role-topbar {
+    height: 62px;
+    min-height: 62px;
+    padding: 0 18px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .role-dashboard-seller .role-status { display: none; }
   .role-dashboard-buyer .role-topbar {
     position: relative;
     height: 62px;
