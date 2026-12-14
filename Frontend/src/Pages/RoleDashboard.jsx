@@ -68,10 +68,14 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
   const [cartMessage, setCartMessage] = useState('')
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [isBuyerMenuOpen, setIsBuyerMenuOpen] = useState(false)
+  const [isSellerMenuOpen, setIsSellerMenuOpen] = useState(() =>
+    typeof window === 'undefined' ? true : window.innerWidth > 620
+  )
   const [checkoutProducts, setCheckoutProducts] = useState(null)
   const [orderSuccessful, setOrderSuccessful] = useState(false)
   const cartButtonRef = useRef(null)
   const buyerMenuToggleRef = useRef(null)
+  const sellerMenuToggleRef = useRef(null)
   const buyerTopbarRef = useRef(null)
   const dialogCloseRef = useRef(null)
   const isBuyerDialogOpen = role === 'buyer' && (isCartOpen || checkoutProducts !== null)
@@ -128,6 +132,22 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
       window.removeEventListener('pointerdown', handlePointerDown)
     }
   }, [isBuyerMenuOpen])
+
+  useEffect(() => {
+    if (role !== 'seller' || !isSellerMenuOpen) return undefined
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape' && window.innerWidth <= 620) {
+        setIsSellerMenuOpen(false)
+        sellerMenuToggleRef.current?.focus()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isSellerMenuOpen, role])
   const [showSellerApprovalNotice, setShowSellerApprovalNotice] = useState(() => {
     try {
       const savedUser = JSON.parse(localStorage.getItem('user_data') || 'null')
@@ -201,16 +221,16 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
   }
 
   return (
-    <main className={`role-dashboard role-dashboard-${role}`}>
+    <main className={`role-dashboard role-dashboard-${role}${role === 'seller' && !isSellerMenuOpen ? ' seller-menu-closed' : ''}`}>
       {role === 'seller' && (
-        <aside className="role-sidebar">
+        <aside className={`role-sidebar${isSellerMenuOpen ? ' is-open' : ''}`}>
           <SokoLinkLogo />
           <div className="role-sidebar-context">
             <span>SELLER WORKSPACE</span>
             <strong>Shop management</strong>
           </div>
           <ProfileAvatar user={user} role={role} />
-          <nav className="role-nav" aria-label={`${role} dashboard navigation`}>
+          <nav className="role-nav" id="seller-dashboard-navigation" aria-label={`${role} dashboard navigation`}>
             <span className="role-nav-heading">SHOP TOOLS</span>
             {navItems.map((item) => (
               <Link
@@ -218,6 +238,9 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
                 to={item.to}
                 key={item.id}
                 aria-current={activeNavigationItem === item.id ? 'page' : undefined}
+                onClick={() => {
+                  if (window.innerWidth <= 620) setIsSellerMenuOpen(false)
+                }}
               >
                 <span aria-hidden="true">{item.icon}</span> {item.label}
                 {item.id === 'products' && <span className="role-nav-arrow" aria-hidden="true">→</span>}
@@ -232,7 +255,7 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
         <header className="role-topbar" ref={role === 'buyer' ? buyerTopbarRef : undefined}>
           {role === 'buyer'
             ? <SokoLinkLogo className="buyer-topbar-brand" />
-            : <Link to="/" className="role-back-link">← SokoLink home</Link>}
+            : null}
           {role === 'buyer' && (
             <nav
               className={`buyer-topbar-nav${isBuyerMenuOpen ? ' is-open' : ''}`}
@@ -278,6 +301,21 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
               aria-expanded={isBuyerMenuOpen}
               aria-controls="buyer-dashboard-navigation"
               onClick={() => setIsBuyerMenuOpen((isOpen) => !isOpen)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+          )}
+          {role === 'seller' && (
+            <button
+              ref={sellerMenuToggleRef}
+              className={`seller-menu-toggle${isSellerMenuOpen ? ' is-open' : ''}`}
+              type="button"
+              aria-label={isSellerMenuOpen ? 'Close seller menu' : 'Open seller menu'}
+              aria-expanded={isSellerMenuOpen}
+              aria-controls="seller-dashboard-navigation"
+              onClick={() => setIsSellerMenuOpen((isOpen) => !isOpen)}
             >
               <span />
               <span />

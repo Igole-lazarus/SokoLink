@@ -82,6 +82,14 @@
 
 .role-dashboard-buyer { grid-template-columns: minmax(0, 1fr); }
 .role-dashboard-seller { grid-template-columns: 276px minmax(0, 1fr); }
+.role-dashboard-seller.seller-menu-closed { grid-template-columns: 0 minmax(0, 1fr); }
+.role-dashboard-seller.seller-menu-closed .role-sidebar {
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  overflow: hidden;
+  border-right: 0;
+}
 
 .role-dashboard-seller .role-sidebar {
   background: linear-gradient(180deg, #fff 0%, #f8f8ff 100%);
@@ -530,6 +538,42 @@
   outline: 3px solid var(--role-focus-ring);
   outline-offset: 2px;
 }
+.seller-menu-toggle {
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--role-line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--role-primary-dark);
+  cursor: pointer;
+}
+.seller-menu-toggle span {
+  width: 18px;
+  height: 2px;
+  display: block;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+.seller-menu-toggle.is-open span:first-child { transform: translateY(7px) rotate(45deg); }
+.seller-menu-toggle.is-open span:nth-child(2) { opacity: 0; }
+.seller-menu-toggle.is-open span:last-child { transform: translateY(-7px) rotate(-45deg); }
+.seller-menu-toggle:focus-visible {
+  outline: 3px solid var(--role-focus-ring);
+  outline-offset: 2px;
+}
+.role-dashboard-seller .role-topbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.role-dashboard-seller .role-status { justify-self: end; }
 .role-back-link {
   color: var(--role-muted);
   font-size: 13px;
@@ -1265,6 +1309,11 @@
 
 @media (max-width: 620px) {
   .role-dashboard { display: block; }
+  .role-dashboard-seller.seller-menu-closed { display: block; }
+  .role-dashboard-seller.seller-menu-closed .role-sidebar {
+    width: min(290px, calc(100vw - 56px));
+    padding: 18px;
+  }
   .role-sidebar {
     position: static;
     width: 100%;
@@ -1278,8 +1327,27 @@
     border-bottom: 1px solid var(--role-line);
   }
   .role-dashboard-seller .role-sidebar { gap: 9px; }
+  .role-dashboard-seller .role-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 80;
+    width: min(290px, calc(100vw - 56px));
+    height: 100vh;
+    overflow-y: auto;
+    border-right: 1px solid var(--role-line);
+    border-bottom: 0;
+    background: #fff;
+    box-shadow: 14px 0 38px rgba(32, 43, 82, 0.18);
+    transform: translateX(-105%);
+    transition: transform 180ms ease;
+  }
+  .role-dashboard-seller .role-sidebar.is-open {
+    transform: translateX(0);
+  }
   .role-dashboard-seller .role-sidebar-context { grid-column: 1 / -1; margin-top: 3px; padding: 11px 13px; }
   .role-dashboard-seller .role-sidebar-context strong { font-size: 15px; }
+  .role-dashboard-seller .role-status { display: none; }
   .role-sidebar .brand { font-size: 18px; }
   .role-sidebar .brand-mark { width: 31px; height: 31px; }
   .role-dashboard-buyer .role-sidebar .sokolink-brand svg,
