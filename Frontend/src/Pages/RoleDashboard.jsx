@@ -54,6 +54,7 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
       return null
     }
   })
+  const sellerDisplayName = user?.sellerApplication?.shopName?.trim() || user?.name?.trim() || 'Seller'
   const cartStorageKey = `sokolink-buyer-cart:${user?.id || user?._id || 'account'}`
   const [cartProducts, setCartProducts] = useState(() => {
     if (role !== 'buyer') return []
@@ -381,7 +382,9 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
             <>
               <div className="role-welcome-card">
                 <div>
-                  <span className="role-welcome-kicker">Welcome to SokoLink</span>
+                  <span className="role-welcome-kicker">
+                    {role === 'seller' ? `Welcome to SokoLink, ${sellerDisplayName}` : 'Welcome to SokoLink'}
+                  </span>
                   <h2>Good business starts with a good connection.</h2>
                   <p>Your SokoLink account is ready. We’ll keep your marketplace activity and updates together in one place.</p>
                 </div>
