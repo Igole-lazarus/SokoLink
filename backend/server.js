@@ -97,22 +97,39 @@ passport.use(new GoogleStrategy({
     },
     async(accessToken, refreshToken, profile, done) => {
         try {
-            let existingStaff = await Staff.findOne({ googleId: profile.id });
-
+            const existingStaff = await Staff.findOne({ googleId: profile.id });
             if (existingStaff) {
                 return done(null, existingStaff);
-            } else {
-                const password = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
-                const newStaff = await new Staff({
-                    googleId: profile.id,
-                    email: profile.emails[0].value,
-                    name: profile.displayName,
-                    password,
-                    isVerified: true
-                }).save();
-
-                return done(null, newStaff);
             }
+
+            const emailProfile = profile.emails?.find((item) => item.verified === true)
+                || profile.emails?.find((item) => item.verified === undefined);
+            const email = emailProfile?.value;
+            if (!email) return done(null, false);
+
+            const normalizedEmail = email.trim().toLowerCase();
+            const accountWithEmail = await Staff.findOne({ email: normalizedEmail });
+            if (accountWithEmail) {
+                if (accountWithEmail.googleId && accountWithEmail.googleId !== profile.id) {
+                    return done(null, false);
+                }
+
+                accountWithEmail.googleId = profile.id;
+                accountWithEmail.isVerified = true;
+                await accountWithEmail.save();
+                return done(null, accountWithEmail);
+            }
+
+            const password = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+            const newStaff = await new Staff({
+                googleId: profile.id,
+                email: normalizedEmail,
+                name: profile.displayName || normalizedEmail.split('@')[0],
+                password,
+                isVerified: true
+            }).save();
+
+            return done(null, newStaff);
         } catch (error) {
             console.error("Error during Google Authentication:", error);
             return done(error, null);
