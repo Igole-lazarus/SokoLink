@@ -94,7 +94,7 @@ async function trySendEmail(mailOptions) {
 
 function issueAuthToken(res, req, user) {
   const token = jwt.sign(
-    { id: user._id.toString(), role: user.role || 'user' },
+    { id: user._id.toString(), role: user.role || 'buyer' },
     getJwtSecret(),
     { expiresIn: '7d' }
   );
@@ -115,7 +115,7 @@ function issueAuthToken(res, req, user) {
 
 const registerStaff = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ message: 'Name, email, and password are required' });
@@ -134,7 +134,7 @@ const registerStaff = async (req, res) => {
       name: name || normalizedEmail.split('@')[0],
       email: normalizedEmail,
       password: hashedPassword,
-      role: role || 'user',
+      role: 'buyer',
       otp: otpCode,
       otpExpiry: new Date(Date.now() + OTP_TTL_MS),
       isVerified: false,
@@ -155,7 +155,7 @@ const registerStaff = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
-        role: user.role || 'user',
+        role: user.role || 'buyer',
       },
     });
   } catch (error) {
@@ -277,7 +277,7 @@ const verifyOTP = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
-        role: user.role || 'user',
+        role: user.role || 'buyer',
       },
     });
   } catch (error) {
