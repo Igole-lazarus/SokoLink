@@ -3,12 +3,15 @@ import axios from 'axios'
 import { BACKEND_URL } from '../config/api.js'
 import './MarketplaceAssistant.css'
 
-export default function MarketplaceAssistant() {
+export default function MarketplaceAssistant({ audience = 'buyer' }) {
+  const isAdmin = audience === 'admin'
   const [isOpen, setIsOpen] = useState(false)
   const [question, setQuestion] = useState('')
   const [messages, setMessages] = useState([{
     role: 'assistant',
-    content: 'Hi! I’m Dorka AI, SokoLink’s multilingual shopping assistant. Ask me about products, prices, sellers, or markets.'
+    content: isAdmin
+      ? 'Hi! I’m SokoLink Admin AI. Ask about users, sellers, listed products, or completed sales.'
+      : 'Hi! I’m Dorka AI, SokoLink’s multilingual shopping assistant. Ask me about products, prices, sellers, or markets.'
   }])
   const [isLoading, setIsLoading] = useState(false)
   const questionInput = useRef(null)
@@ -33,7 +36,7 @@ export default function MarketplaceAssistant() {
 
     try {
       const response = await axios.post(
-        `${BACKEND_URL}/api/assistant/chat`,
+        `${BACKEND_URL}/api/assistant/${isAdmin ? 'admin-chat' : 'chat'}`,
         { question: submittedQuestion },
         { headers: { Authorization: `Bearer ${localStorage.getItem('jwt_token')}` } }
       )
@@ -65,8 +68,8 @@ export default function MarketplaceAssistant() {
           <header className="marketplace-assistant-header">
             <span className="marketplace-assistant-avatar" aria-hidden="true">✦</span>
             <div className="marketplace-assistant-header-copy">
-              <h2 id="marketplace-assistant-title">Dorka AI</h2>
-              <span><i /> Here to help you shop</span>
+              <h2 id="marketplace-assistant-title">{isAdmin ? 'SokoLink Admin AI' : 'Dorka AI'}</h2>
+              <span><i /> {isAdmin ? 'Marketplace insights' : 'Here to help you shop'}</span>
             </div>
             <button
               className="marketplace-assistant-close"
@@ -106,20 +109,22 @@ export default function MarketplaceAssistant() {
             ))}
             {isLoading && (
               <p className="marketplace-assistant-loading" role="status">
-                <span /><span /><span /> Searching listings
+                <span /><span /><span /> {isAdmin ? 'Reviewing marketplace records' : 'Searching listings'}
               </p>
             )}
             <div ref={messagesEnd} />
           </div>
 
           <form className="marketplace-assistant-form" onSubmit={submitQuestion}>
-            <label className="visually-hidden" htmlFor="marketplace-assistant-question">Ask about marketplace products</label>
+            <label className="visually-hidden" htmlFor="marketplace-assistant-question">
+              {isAdmin ? 'Ask about marketplace records' : 'Ask about marketplace products'}
+            </label>
             <textarea
               ref={questionInput}
               id="marketplace-assistant-question"
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Ask me anything about the marketplace…"
+              placeholder={isAdmin ? 'Ask about users, sellers, products, or sales…' : 'Ask me anything about the marketplace…'}
               maxLength={1000}
               rows={1}
               required
@@ -128,7 +133,11 @@ export default function MarketplaceAssistant() {
               <span aria-hidden="true">↑</span>
             </button>
           </form>
-          <p className="marketplace-assistant-disclaimer">Answers are based on current marketplace listings.</p>
+          <p className="marketplace-assistant-disclaimer">
+            {isAdmin
+              ? 'Insights use account totals, current products, and completed sales.'
+              : 'Answers are based on current marketplace listings.'}
+          </p>
         </section>
       )}
 
@@ -138,11 +147,11 @@ export default function MarketplaceAssistant() {
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-controls="marketplace-assistant-panel"
-        aria-label={isOpen ? 'Close Dorka AI chat' : 'Open Dorka AI chat'}
+        aria-label={isOpen ? 'Close assistant chat' : `Open ${isAdmin ? 'admin' : 'Dorka AI'} chat`}
       >
         {isOpen
           ? <span className="marketplace-assistant-launcher-close" aria-hidden="true">×</span>
-          : <><span className="marketplace-assistant-launcher-icon" aria-hidden="true">✦</span><span>Chat with Dorka AI</span></>}
+          : <><span className="marketplace-assistant-launcher-icon" aria-hidden="true">✦</span><span>{isAdmin ? 'Ask Admin AI' : 'Chat with Dorka AI'}</span></>}
       </button>
     </div>
   )

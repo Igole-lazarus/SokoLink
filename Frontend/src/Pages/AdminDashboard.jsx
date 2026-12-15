@@ -3,6 +3,7 @@ import axios from 'axios'
 import { Link, useNavigate } from 'react-router-dom'
 import { SokoLinkLogo } from '../components/Brand.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
+import MarketplaceAssistant from '../components/MarketplaceAssistant.jsx'
 import './AdminDashboard.css'
 
 const AUTH_URL = `${(import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '')}/api/auth`
@@ -301,6 +302,7 @@ export default function AdminDashboard() {
               </div>
             </section>
           )}
+          <MarketplaceAssistant audience="admin" />
         </div>
       </section>
     </main>
