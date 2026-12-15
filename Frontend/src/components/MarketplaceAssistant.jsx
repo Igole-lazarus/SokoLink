@@ -46,9 +46,16 @@ export default function MarketplaceAssistant({ audience = 'buyer' }) {
         sources: response.data.sources || []
       }])
     } catch (error) {
+      const errorMessage = error.response?.data?.message || (
+        isAdmin && error.response?.status === 404
+          ? 'Admin AI is not available on the server yet. Deploy the latest backend update and try again.'
+          : isAdmin
+            ? 'Could not reach SokoLink Admin AI. Please try again.'
+            : 'Could not reach the marketplace assistant. Please try again.'
+      )
       setMessages((currentMessages) => [...currentMessages, {
         role: 'assistant',
-        content: error.response?.data?.message || 'Could not reach the marketplace assistant. Please try again.',
+        content: errorMessage,
         isError: true
       }])
     } finally {
