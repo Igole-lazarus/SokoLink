@@ -3,9 +3,19 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const Staff = require('../Models/Staff');
 const getJwtSecret = require('../Utils/jwtSecret');
+const { createOTPEmailContent } = require('../Utils/sendEmail');
 
-const OTP_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const RESET_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+
+function getSokoLinkSender() {
+  const sender = process.env.EMAIL_FROM?.trim() || process.env.EMAIL_USER?.trim();
+  if (!sender || sender.includes('<')) {
+    return sender;
+  }
+
+  return `"SokoLink" <${sender}>`;
+}
 
 // Optional mailer helper: uses HTTPS APIs first (avoids Render SMTP blocks) and never blocks requests
 async function trySendEmail(mailOptions) {
@@ -56,10 +66,11 @@ async function trySendEmail(mailOptions) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: process.env.EMAIL_FROM || 'onboarding@resend.dev',
+          from: mailOptions.from || 'SokoLink <onboarding@resend.dev>',
           to: Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to],
           subject: mailOptions.subject,
           text: mailOptions.text,
+          html: mailOptions.html,
         }),
       });
 
@@ -142,10 +153,9 @@ const registerStaff = async (req, res) => {
 
     // Fire-and-forget so mail timeouts on Render do not fail registration
     void trySendEmail({
-      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      from: getSokoLinkSender(),
       to: user.email,
-      subject: 'SokoLink Verification Code',
-      text: `Your verification code is ${otpCode}`,
+      ...createOTPEmailContent(otpCode),
     });
 
     return res.status(201).json({
@@ -190,10 +200,11 @@ const loginStaff = async (req, res) => {
     await user.save();
 
     void trySendEmail({
-      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      from: getSokoLinkSender(),
       to: user.email,
-      subject: 'SokoLink Login Verification Code',
-      text: `Your login verification code is ${otpCode}`,
+      ...createOTPEmailContent(otpCode, {
+        instruction: 'Enter the code below to finish signing in to your SokoLink account.',
+      }),
     });
 
     return res.status(200).json({
@@ -227,10 +238,9 @@ const resendOTP = async (req, res) => {
     await user.save();
 
     void trySendEmail({
-      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      from: getSokoLinkSender(),
       to: user.email,
-      subject: 'SokoLink Verification Code',
-      text: `Your new verification code is ${otpCode}`,
+      ...createOTPEmailContent(otpCode),
     });
 
     return res.status(200).json({
@@ -303,10 +313,15 @@ const forgotPassword = async (req, res) => {
       await user.save();
 
       void trySendEmail({
-        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+        from: getSokoLinkSender(),
         to: user.email,
-        subject: 'SokoLink Password Reset PIN',
-        text: `Your SokoLink password reset code is ${resetPin}. It expires in 15 minutes.`,
+        ...createOTPEmailContent(resetPin, {
+          expiresInMinutes: RESET_CODE_TTL_MS / (60 * 1000),
+          subject: 'Your SokoLink password reset code',
+          heading: 'Password reset code',
+          instruction: 'Enter the code below to reset your SokoLink password.',
+          codeLabel: 'password reset code',
+        }),
       });
     }
 

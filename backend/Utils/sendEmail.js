@@ -132,52 +132,16 @@ const deliverEmail = async ({ to, subject, text, html, headers }) => {
 
 const sendOTPEmail = async (email, otp) => {
   const recipient = String(email || '').trim();
-  const safeOtp = String(otp || '').trim();
 
   if (!recipient) {
     throw new Error('Recipient email address is required');
   }
 
-  if (!safeOtp) {
-    throw new Error('OTP code is required');
-  }
-
-  const mailOptions = {
-    to: recipient,
-    subject: 'Your SokoLink verification code',
-    headers: {
-      'Auto-Submitted': 'auto-generated',
-      'X-Auto-Response-Suppress': 'OOF, AutoReply',
-    },
-    text: [
-      'Hello,',
-      '',
-      `Your SokoLink verification code is: ${safeOtp}`,
-      'This code will expire in 10 minutes.',
-      '',
-      'If you did not request this code, you can safely ignore this email.',
-    ].join('\n'),
-    html: `
-      <div style="margin:0;padding:24px 16px;background-color:#f5f3ef;font-family:Arial,Helvetica,sans-serif;color:#1c1917;">
-        <div style="max-width:480px;margin:0 auto;background-color:#ffffff;border:1px solid #e7e5e4;border-radius:12px;padding:28px 24px;">
-          <p style="margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#8c6d58;">SokoLink</p>
-          <h1 style="margin:0 0 14px;font-size:20px;line-height:1.3;color:#1c1917;">Verification code</h1>
-          <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#44403c;">
-            Enter the code below to finish signing in to your SokoLink account. It expires in 10 minutes.
-          </p>
-          <div style="margin:0 0 18px;padding:14px 20px;background-color:#f5f3ef;border:1px solid #d6d3d1;border-radius:8px;display:inline-block;font-size:28px;font-weight:700;letter-spacing:6px;color:#1c1917;">
-            ${safeOtp}
-          </div>
-          <p style="margin:0;font-size:13px;line-height:1.5;color:#78716c;">
-            If you did not request this code, you can safely ignore this email.
-          </p>
-        </div>
-      </div>
-    `,
-  };
-
   try {
-    await deliverEmail(mailOptions);
+    await deliverEmail({
+      to: recipient,
+      ...createOTPEmailContent(otp),
+    });
   } catch (error) {
     console.error('Error sending OTP email:', error);
     throw error;
@@ -191,6 +155,54 @@ const escapeHtml = (value) => String(value || '').replace(/[&<>"']/g, (character
   '"': '&quot;',
   "'": '&#39;',
 })[character]);
+
+const createOTPEmailContent = (otp, {
+  expiresInMinutes = 10,
+  subject = 'Your SokoLink verification code',
+  heading = 'Verification code',
+  instruction = 'Enter the code below to finish verifying your SokoLink account.',
+  codeLabel = 'verification code',
+} = {}) => {
+  const safeOtp = String(otp || '').trim();
+  if (!safeOtp) {
+    throw new Error('OTP code is required');
+  }
+
+  const escapedOtp = escapeHtml(safeOtp);
+
+  return {
+    subject,
+    headers: {
+      'Auto-Submitted': 'auto-generated',
+      'X-Auto-Response-Suppress': 'OOF, AutoReply',
+    },
+    text: [
+      'Hello,',
+      '',
+      `Your SokoLink ${codeLabel} is: ${safeOtp}`,
+      `${instruction} It expires in ${expiresInMinutes} minutes.`,
+      '',
+      'If you did not request this code, you can safely ignore this email.',
+    ].join('\n'),
+    html: `
+      <div style="margin:0;padding:24px 16px;background-color:#f5f3ef;font-family:Arial,Helvetica,sans-serif;color:#1c1917;">
+        <div style="max-width:480px;margin:0 auto;background-color:#ffffff;border:1px solid #e7e5e4;border-radius:12px;padding:28px 24px;">
+          <p style="margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#8c6d58;">SokoLink</p>
+          <h1 style="margin:0 0 14px;font-size:20px;line-height:1.3;color:#1c1917;">${heading}</h1>
+          <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#44403c;">
+            ${instruction} It expires in ${expiresInMinutes} minutes.
+          </p>
+          <div style="margin:0 0 18px;padding:14px 20px;background-color:#f5f3ef;border:1px solid #d6d3d1;border-radius:8px;display:inline-block;font-size:28px;font-weight:700;letter-spacing:6px;color:#1c1917;">
+            ${escapedOtp}
+          </div>
+          <p style="margin:0;font-size:13px;line-height:1.5;color:#78716c;">
+            If you did not request this code, you can safely ignore this email.
+          </p>
+        </div>
+      </div>
+    `,
+  };
+};
 
 const sendPurchaseReceipt = async (email, purchase) => {
   const recipient = String(email || '').trim();
@@ -240,4 +252,5 @@ const sendPurchaseReceipt = async (email, purchase) => {
 };
 
 module.exports = sendOTPEmail;
+module.exports.createOTPEmailContent = createOTPEmailContent;
 module.exports.sendPurchaseReceipt = sendPurchaseReceipt;
