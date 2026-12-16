@@ -169,6 +169,7 @@ const createOTPEmailContent = (otp, {
   }
 
   const escapedOtp = escapeHtml(safeOtp);
+  const logoUrl = 'https://soko-link-nine.vercel.app/favicon.svg';
 
   return {
     subject,
@@ -187,7 +188,16 @@ const createOTPEmailContent = (otp, {
     html: `
       <div style="margin:0;padding:24px 16px;background-color:#f5f3ef;font-family:Arial,Helvetica,sans-serif;color:#1c1917;">
         <div style="max-width:480px;margin:0 auto;background-color:#ffffff;border:1px solid #e7e5e4;border-radius:12px;padding:28px 24px;">
-          <p style="margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#8c6d58;">SokoLink</p>
+          <table role="presentation" style="margin:0 0 16px;border-collapse:collapse;">
+            <tr>
+              <td style="padding-right:10px;vertical-align:middle;">
+                <img src="${logoUrl}" alt="SokoLink" width="42" height="42" style="display:block;width:42px;height:42px;border:0;">
+              </td>
+              <td style="vertical-align:middle;font-size:20px;font-weight:700;color:#1c1917;">
+                Soko<span style="color:#ff6b00;">Link</span>
+              </td>
+            </tr>
+          </table>
           <h1 style="margin:0 0 14px;font-size:20px;line-height:1.3;color:#1c1917;">${heading}</h1>
           <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#44403c;">
             ${instruction} It expires in ${expiresInMinutes} minutes.
