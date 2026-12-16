@@ -11,7 +11,7 @@ export default function MarketplaceAssistant({ audience = 'buyer' }) {
     role: 'assistant',
     content: isAdmin
       ? 'Hi! I’m SokoLink Admin AI. Ask about users, sellers, listed products, or completed sales.'
-      : 'Hi! I’m Dorka AI, SokoLink’s multilingual shopping assistant. Ask me about products, prices, sellers, or markets.'
+      : 'Hi there! I’m Dorka AI, your friendly SokoLink shopping assistant. How are you doing today? I can help you find products, compare prices, and explore local sellers and markets.'
   }])
   const [isLoading, setIsLoading] = useState(false)
   const questionInput = useRef(null)
