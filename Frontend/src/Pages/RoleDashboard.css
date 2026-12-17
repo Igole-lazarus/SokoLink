@@ -539,6 +539,15 @@
   white-space: nowrap;
 }
 .buyer-topbar-cart:hover { background: #e8eaff; }
+.buyer-topbar-cart-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .buyer-topbar-cart span {
   min-width: 20px;
   height: 20px;

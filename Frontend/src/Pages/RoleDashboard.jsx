@@ -269,8 +269,15 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
                 onClick={() => { setIsBuyerMenuOpen(false); openCart() }}
                 aria-haspopup="dialog"
                 aria-expanded={isBuyerDialogOpen}
+                aria-label={`Open shopping cart, ${cartProducts.length} ${cartProducts.length === 1 ? 'item' : 'items'}`}
+                title="Open shopping cart"
               >
-                Cart <span>{cartProducts.length}</span>
+                <svg className="buyer-topbar-cart-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 7H6" />
+                  <circle cx="9" cy="19" r="1.25" />
+                  <circle cx="18" cy="19" r="1.25" />
+                </svg>
+                <span>{cartProducts.length}</span>
               </button>
               {navItems.filter((item) => item.id !== 'overview').map((item) => (
                 <Link
