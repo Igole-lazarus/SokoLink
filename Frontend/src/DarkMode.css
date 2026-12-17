@@ -74,11 +74,15 @@ html[data-theme='dark'] .landing-page .site-footer > a {
 }
 
 html[data-theme='dark'] .landing-page .sokolink-wordmark,
+html[data-theme='dark'] .role-dashboard .sokolink-wordmark,
+html[data-theme='dark'] .brand,
 html[data-theme='dark'] .landing-page .hero-copy h1,
 html[data-theme='dark'] .landing-page .section-intro h2,
 html[data-theme='dark'] .landing-page .feature-card h3 {
   color: #edf1f7;
 }
+
+html[data-theme='dark'] .brand-accent { color: #f0a36f; }
 
 html[data-theme='dark'] .landing-page .visual-card,
 html[data-theme='dark'] .landing-page .float-tag,
