@@ -60,7 +60,12 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
     if (role !== 'buyer') return []
     try {
       const savedCart = JSON.parse(localStorage.getItem(cartStorageKey) || '[]')
-      return Array.isArray(savedCart) ? savedCart : []
+      return Array.isArray(savedCart)
+        ? savedCart.map((product) => {
+          const quantity = Math.max(1, Math.min(99, Math.trunc(Number(product.quantity) || 1)))
+          return { ...product, quantity }
+        })
+        : []
     } catch (error) {
       console.error('Could not read the saved cart:', error)
       return []
@@ -80,6 +85,7 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
   const buyerTopbarRef = useRef(null)
   const dialogCloseRef = useRef(null)
   const isBuyerDialogOpen = role === 'buyer' && (isCartOpen || checkoutProducts !== null)
+  const cartItemCount = cartProducts.reduce((total, product) => total + (Number(product.quantity) || 1), 0)
 
   useEffect(() => {
     if (role !== 'buyer') return
@@ -175,11 +181,18 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
       setCartMessage('Your cart can contain up to 20 different products.')
       return
     }
-    setCartProducts((currentCart) => [...currentCart, product])
+    setCartProducts((currentCart) => [...currentCart, { ...product, quantity: 1 }])
   }
 
   function removeFromCart(productId) {
     setCartProducts((currentCart) => currentCart.filter((product) => product._id !== productId))
+  }
+
+  function updateCartQuantity(productId, quantity) {
+    const nextQuantity = Math.max(1, Math.min(99, Math.trunc(quantity)))
+    setCartProducts((currentCart) => currentCart.map((product) => (
+      product._id === productId ? { ...product, quantity: nextQuantity } : product
+    )))
   }
 
   function openCart() {
@@ -269,7 +282,7 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
                 onClick={() => { setIsBuyerMenuOpen(false); openCart() }}
                 aria-haspopup="dialog"
                 aria-expanded={isBuyerDialogOpen}
-                aria-label={`Open shopping cart, ${cartProducts.length} ${cartProducts.length === 1 ? 'item' : 'items'}`}
+                aria-label={`Open shopping cart, ${cartItemCount} ${cartItemCount === 1 ? 'item' : 'items'}`}
                 title="Open shopping cart"
               >
                 <svg className="buyer-topbar-cart-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -277,7 +290,7 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
                   <circle cx="9" cy="19" r="1.25" />
                   <circle cx="18" cy="19" r="1.25" />
                 </svg>
-                <span>{cartProducts.length}</span>
+                <span>{cartItemCount}</span>
               </button>
               {navItems.filter((item) => item.id !== 'overview').map((item) => (
                 <Link
@@ -458,8 +471,30 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
                       <ul className="buyer-cart-items">
                         {cartProducts.map((product) => (
                           <li key={product._id}>
-                            <span>{product.name}</span>
-                            <strong>KES {Number(product.price).toLocaleString()}</strong>
+                            <div className="buyer-cart-product">
+                              <span>{product.name}</span>
+                              <small>KES {Number(product.price).toLocaleString()} each</small>
+                            </div>
+                            <div className="buyer-cart-quantity" aria-label={`Quantity for ${product.name}`}>
+                              <button
+                                type="button"
+                                onClick={() => updateCartQuantity(product._id, (Number(product.quantity) || 1) - 1)}
+                                disabled={(Number(product.quantity) || 1) <= 1}
+                                aria-label={`Decrease ${product.name} quantity`}
+                              >
+                                -
+                              </button>
+                              <span aria-live="polite">{Number(product.quantity) || 1}</span>
+                              <button
+                                type="button"
+                                onClick={() => updateCartQuantity(product._id, (Number(product.quantity) || 1) + 1)}
+                                disabled={(Number(product.quantity) || 1) >= 99}
+                                aria-label={`Increase ${product.name} quantity`}
+                              >
+                                +
+                              </button>
+                            </div>
+                            <strong>KES {(Number(product.price) * (Number(product.quantity) || 1)).toLocaleString()}</strong>
                             <button type="button" onClick={() => removeFromCart(product._id)} aria-label={`Remove ${product.name} from cart`}>
                               Remove
                             </button>
@@ -467,8 +502,8 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
                         ))}
                       </ul>
                       <div className="buyer-dialog-total">
-                        <span>Subtotal</span>
-                        <strong>KES {cartProducts.reduce((total, product) => total + (Number(product.price) || 0), 0).toLocaleString()}</strong>
+                        <span>Subtotal ({cartItemCount} {cartItemCount === 1 ? 'item' : 'items'})</span>
+                        <strong>KES {cartProducts.reduce((total, product) => total + ((Number(product.price) || 0) * (Number(product.quantity) || 1)), 0).toLocaleString()}</strong>
                       </div>
                       {cartMessage && <p className="product-feedback product-feedback-error" role="alert">{cartMessage}</p>}
                       <div className="buyer-dialog-actions">
@@ -488,19 +523,19 @@ export default function RoleDashboard({ role, page = 'overview', PaymentForm }) 
               : (
                 <div className="product-checkout-layout">
                   <div className="product-checkout-order">
-                    <h4>Order summary <span>{checkoutProducts.length}</span></h4>
+                    <h4>Order summary <span>{checkoutProducts.reduce((total, product) => total + (Number(product.quantity) || 1), 0)}</span></h4>
                     <ul>
                       {checkoutProducts.map((product) => (
                         <li key={product._id}>
-                          <span>{product.name}</span>
-                          <strong>KES {Number(product.price).toLocaleString()}</strong>
+                          <span>{product.name} × {Number(product.quantity) || 1}</span>
+                          <strong>KES {(Number(product.price) * (Number(product.quantity) || 1)).toLocaleString()}</strong>
                         </li>
                       ))}
                     </ul>
                     <div className="product-checkout-total">
                       <span>Total due</span>
                       <strong>
-                        KES {checkoutProducts.reduce((total, product) => total + (Number(product.price) || 0), 0).toLocaleString()}
+                        KES {checkoutProducts.reduce((total, product) => total + ((Number(product.price) || 0) * (Number(product.quantity) || 1)), 0).toLocaleString()}
                       </strong>
                     </div>
                   </div>

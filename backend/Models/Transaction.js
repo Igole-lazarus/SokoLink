@@ -10,6 +10,7 @@ const transactionSchema = new mongoose.Schema({
         product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
         productName: { type: String },
         seller: { type: mongoose.Schema.Types.ObjectId, ref: 'Staff' },
+        quantity: { type: Number, default: 1 },
         amount: { type: Number },
     }],
     productName: { type: String },

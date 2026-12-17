@@ -334,7 +334,7 @@ exports.getSellerDashboardMetrics = async(req, res) => {
                             productId: '$items.product',
                             productName: { $ifNull: ['$items.productName', 'Other products'] }
                         },
-                        unitsSold: { $sum: 1 },
+                        unitsSold: { $sum: { $ifNull: ['$items.quantity', 1] } },
                         sales: { $sum: { $ifNull: ['$items.amount', 0] } }
                     }
                 },

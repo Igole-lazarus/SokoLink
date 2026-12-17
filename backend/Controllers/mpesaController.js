@@ -71,13 +71,21 @@ exports.stkPush = async (req, res) => {
     }
 
     let purchaseProducts = [];
+    let purchaseQuantities = [];
     if (Array.isArray(req.body.productIds)) {
         const productIds = req.body.productIds;
+        const quantities = req.body.quantities === undefined
+            ? productIds.map(() => 1)
+            : req.body.quantities;
         if (!productIds.length || productIds.length > 20
             || productIds.some((id) => !mongoose.isValidObjectId(id))
-            || new Set(productIds.map(String)).size !== productIds.length) {
+            || new Set(productIds.map(String)).size !== productIds.length
+            || !Array.isArray(quantities)
+            || quantities.length !== productIds.length
+            || quantities.some((quantity) => !Number.isInteger(quantity) || quantity < 1 || quantity > 99)) {
             return res.status(400).json({ message: 'Your cart contains invalid products. Review it and try again.' });
         }
+        purchaseQuantities = quantities;
 
         try {
             const products = await Product.find({ _id: { $in: productIds } }).select('name price seller');
@@ -98,7 +106,10 @@ exports.stkPush = async (req, res) => {
 
         try {
             const product = await Product.findById(req.params.productId).select('name price seller');
-            if (product) purchaseProducts = [product];
+            if (product) {
+                purchaseProducts = [product];
+                purchaseQuantities = [1];
+            }
         } catch (error) {
             console.error('Could not load product for checkout:', error);
             return res.status(500).json({ message: 'Could not load this product for checkout.' });
@@ -110,7 +121,7 @@ exports.stkPush = async (req, res) => {
     }
 
     const amount = purchaseProducts.length
-        ? purchaseProducts.reduce((total, product) => total + product.price, 0)
+        ? purchaseProducts.reduce((total, product, index) => total + product.price * purchaseQuantities[index], 0)
         : Number(req.body.amount);
     if (!Number.isSafeInteger(amount) || amount < 1) {
         return res.status(400).json({
@@ -182,11 +193,12 @@ exports.stkPush = async (req, res) => {
                     product: purchaseProducts[0]._id,
                     seller: purchaseProducts[0].seller,
                 }),
-                products: purchaseProducts.map((product) => ({
+                products: purchaseProducts.map((product, index) => ({
                     product: product._id,
                     productName: product.name,
                     seller: product.seller,
-                    amount: product.price,
+                    quantity: purchaseQuantities[index],
+                    amount: product.price * purchaseQuantities[index],
                 })),
                 productName: productNames.join(', '),
                 amount,

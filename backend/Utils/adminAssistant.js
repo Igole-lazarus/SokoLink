@@ -48,7 +48,7 @@ async function getAdminSnapshot() {
                         productName: '$items.productName',
                         seller: '$items.seller'
                     },
-                    unitsSold: { $sum: 1 },
+                    unitsSold: { $sum: { $ifNull: ['$items.quantity', 1] } },
                     sales: { $sum: { $ifNull: ['$items.amount', 0] } }
                 }
             },

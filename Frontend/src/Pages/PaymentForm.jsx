@@ -63,7 +63,11 @@ export default function PaymentForm({ product, products, onPaymentComplete }) {
           ? `${BACKEND_URL}/api/mpesa/products/${encodeURIComponent(product._id)}/stkpush`
           : `${BACKEND_URL}/api/mpesa/stkpush`
       const payload = Array.isArray(products)
-        ? { phone: phone.trim(), productIds: products.map((item) => item._id) }
+        ? {
+          phone: phone.trim(),
+          productIds: products.map((item) => item._id),
+          quantities: products.map((item) => Number(item.quantity) || 1),
+        }
         : product
           ? { phone: phone.trim() }
           : { phone: phone.trim(), amount: Number(amount) }
