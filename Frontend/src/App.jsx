@@ -32,6 +32,84 @@ const getDashboardPathByRole = (role) => {
   return '/login';
 };
 
+const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+const LAST_ACTIVITY_KEY = 'sokolink_last_activity';
+
+function IdleSessionLogout() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!localStorage.getItem('jwt_token')) return undefined;
+
+    let timeoutId;
+    let lastPointerActivityAt = 0;
+
+    function checkForInactivity() {
+      window.clearTimeout(timeoutId);
+      const storedLastActivityAt = localStorage.getItem(LAST_ACTIVITY_KEY);
+      const lastActivityAt = storedLastActivityAt === null ? NaN : Number(storedLastActivityAt);
+      const elapsed = Date.now() - lastActivityAt;
+
+      if (!Number.isFinite(lastActivityAt) || elapsed >= IDLE_TIMEOUT_MS) {
+        localStorage.removeItem('jwt_token');
+        localStorage.removeItem('user_data');
+        localStorage.removeItem(LAST_ACTIVITY_KEY);
+        navigate('/login', { replace: true });
+        return;
+      }
+
+      timeoutId = window.setTimeout(checkForInactivity, IDLE_TIMEOUT_MS - elapsed);
+    }
+
+    function recordActivity() {
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
+      checkForInactivity();
+    }
+
+    function handlePointerMove() {
+      const now = Date.now();
+      if (now - lastPointerActivityAt < 1000) return;
+      lastPointerActivityAt = now;
+      recordActivity();
+    }
+
+    function handleStorageChange(event) {
+      if (event.key === LAST_ACTIVITY_KEY) {
+        checkForInactivity();
+      } else if (event.key === 'jwt_token' && !event.newValue) {
+        localStorage.removeItem('user_data');
+        localStorage.removeItem(LAST_ACTIVITY_KEY);
+        navigate('/login', { replace: true });
+      }
+    }
+
+    const storedLastActivityAt = localStorage.getItem(LAST_ACTIVITY_KEY);
+    const lastActivityAt = storedLastActivityAt === null ? NaN : Number(storedLastActivityAt);
+    if (!Number.isFinite(lastActivityAt)) {
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
+    }
+
+    const activityEvents = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'focus'];
+    activityEvents.forEach((eventName) => window.addEventListener(eventName, recordActivity, { passive: true }));
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('storage', handleStorageChange);
+    checkForInactivity();
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      activityEvents.forEach((eventName) => window.removeEventListener(eventName, recordActivity));
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('storage', handleStorageChange);
+      if (!localStorage.getItem('jwt_token')) {
+        localStorage.removeItem(LAST_ACTIVITY_KEY);
+      }
+    };
+  }, [location.pathname, navigate]);
+
+  return null;
+}
+
 function DashboardRedirect() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -82,6 +160,7 @@ function Unauthorized() {
 function App() {
   return (
     <Router>
+      <IdleSessionLogout />
       <Routes>
         {/* Public landing page */}
         <Route path="/" element={<LandingPage />} />
