@@ -1,0 +1,276 @@
+.dark-mode-toggle {
+  position: fixed;
+  z-index: 100;
+  top: 15px;
+  right: 16px;
+  min-height: 40px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(111, 121, 145, 0.3);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 5px 16px rgba(30, 39, 61, 0.12);
+  color: #303b69;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  backdrop-filter: blur(12px);
+}
+
+.dark-mode-toggle svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dark-mode-toggle:hover { transform: translateY(-1px); }
+.dark-mode-toggle:focus-visible { outline: 3px solid #8794e8; outline-offset: 3px; }
+
+.landing-page .header-inner { padding-right: 130px; }
+.role-dashboard .role-topbar { padding-right: 140px; }
+.admin-dashboard .admin-topbar { padding-right: 130px; }
+.seller-onboarding-header,
+.profile-settings-header { padding-right: 130px; }
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  background: #111720;
+}
+
+html[data-theme='dark'] body {
+  background: #111720;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .dark-mode-toggle {
+  border-color: #394557;
+  background: rgba(29, 38, 51, 0.96);
+  color: #f0c879;
+}
+
+html[data-theme='dark'] .landing-page {
+  background: #111720;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .landing-page .site-header {
+  border-color: #293442;
+  background: rgba(17, 23, 32, 0.92);
+}
+
+html[data-theme='dark'] .landing-page .main-nav a,
+html[data-theme='dark'] .landing-page .text-button,
+html[data-theme='dark'] .landing-page .hero-description,
+html[data-theme='dark'] .landing-page .section-intro p,
+html[data-theme='dark'] .landing-page .site-footer > span,
+html[data-theme='dark'] .landing-page .site-footer > a {
+  color: #b0bac8;
+}
+
+html[data-theme='dark'] .landing-page .sokolink-wordmark,
+html[data-theme='dark'] .landing-page .hero-copy h1,
+html[data-theme='dark'] .landing-page .section-intro h2,
+html[data-theme='dark'] .landing-page .feature-card h3 {
+  color: #edf1f7;
+}
+
+html[data-theme='dark'] .landing-page .visual-card,
+html[data-theme='dark'] .landing-page .float-tag,
+html[data-theme='dark'] .landing-page .feature-card,
+html[data-theme='dark'] .landing-page .trust-strip {
+  border-color: #303b49;
+  background-color: #1b2430;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .landing-page .market-card-title,
+html[data-theme='dark'] .landing-page .float-tag b,
+html[data-theme='dark'] .landing-page .feature-card p,
+html[data-theme='dark'] .landing-page .market-card-subtitle,
+html[data-theme='dark'] .landing-page .market-card-footer,
+html[data-theme='dark'] .landing-page .float-tag small {
+  color: #b0bac8;
+}
+
+html[data-theme='dark'] .auth-page,
+html[data-theme='dark'] .auth-main {
+  background: #111720;
+}
+
+html[data-theme='dark'] .auth-card h1 { color: #edf1f7; }
+html[data-theme='dark'] .auth-subtitle,
+html[data-theme='dark'] .auth-switch,
+html[data-theme='dark'] .back-home { color: #aab4c3; }
+html[data-theme='dark'] .form-field > span { color: #c4ccd7; }
+html[data-theme='dark'] .form-field input {
+  border-color: #394557;
+  background: #1b2430;
+  color: #edf1f7;
+}
+html[data-theme='dark'] .auth-note { border-color: #303b49; color: #9ba7b6; }
+
+html[data-theme='dark'] .role-dashboard {
+  --role-canvas: #111720;
+  --role-ink: #e5eaf2;
+  --role-muted: #aab4c3;
+  --role-line: #303b49;
+  --role-primary-soft: #252b43;
+  --role-primary-pale: #252b43;
+  --role-strong: #e5eaf2;
+  --role-subtle: #929eae;
+  --role-nav: #bdc6d3;
+  --role-nav-icon: #a0add0;
+  --role-status: #bdc6d3;
+  --role-number: #8290a1;
+  --role-footer: #929eae;
+}
+
+html[data-theme='dark'] .role-dashboard .role-sidebar,
+html[data-theme='dark'] .role-dashboard .role-topbar,
+html[data-theme='dark'] .role-dashboard .role-feature-card,
+html[data-theme='dark'] .role-dashboard .seller-approval-notice,
+html[data-theme='dark'] .role-dashboard .product-panel,
+html[data-theme='dark'] .role-dashboard .product-card,
+html[data-theme='dark'] .role-dashboard .buyer-dialog,
+html[data-theme='dark'] .role-dashboard .buyer-cart-empty,
+html[data-theme='dark'] .role-dashboard .buyer-topbar-cart,
+html[data-theme='dark'] .role-dashboard .buyer-topbar-signout,
+html[data-theme='dark'] .role-dashboard .buyer-menu-toggle,
+html[data-theme='dark'] .role-dashboard .seller-menu-toggle,
+html[data-theme='dark'] .role-dashboard .product-checkout-order,
+html[data-theme='dark'] .role-dashboard .product-checkout-layout .payment-form {
+  border-color: #303b49;
+  background: #1b2430;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .role-dashboard input:not([type='file']),
+html[data-theme='dark'] .role-dashboard select,
+html[data-theme='dark'] .role-dashboard textarea,
+html[data-theme='dark'] .role-dashboard .buyer-cart-quantity > button {
+  border-color: #394557;
+  background: #151c26;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .role-dashboard .buyer-cart-product small,
+html[data-theme='dark'] .role-dashboard .role-feature-card p,
+html[data-theme='dark'] .role-dashboard .role-account-details small {
+  color: #aab4c3;
+}
+
+html[data-theme='dark'] .admin-dashboard {
+  --admin-ink: #e5eaf2;
+  --admin-muted: #aab4c3;
+  --admin-line: #303b49;
+  --admin-surface: #1b2430;
+  background: #111720;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .admin-dashboard .admin-sidebar,
+html[data-theme='dark'] .admin-dashboard .admin-topbar,
+html[data-theme='dark'] .admin-dashboard .admin-workspace,
+html[data-theme='dark'] .admin-dashboard .metric-card,
+html[data-theme='dark'] .admin-dashboard .dashboard-panel,
+html[data-theme='dark'] .admin-dashboard .date-range,
+html[data-theme='dark'] .admin-dashboard .demo-badge,
+html[data-theme='dark'] .admin-dashboard .seller-list > *,
+html[data-theme='dark'] .admin-dashboard .application-row {
+  border-color: #303b49;
+  background: #1b2430;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .admin-dashboard .admin-brand .sokolink-wordmark,
+html[data-theme='dark'] .admin-dashboard .admin-workspace b,
+html[data-theme='dark'] .admin-dashboard .admin-profile b,
+html[data-theme='dark'] .admin-dashboard .page-heading h1,
+html[data-theme='dark'] .admin-dashboard .panel-heading h2 {
+  color: #edf1f7;
+}
+
+html[data-theme='dark'] .admin-dashboard .admin-kicker { background: #252b43; }
+
+html[data-theme='dark'] .profile-settings-page,
+html[data-theme='dark'] .seller-onboarding-page {
+  background: #111720;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .profile-settings-card,
+html[data-theme='dark'] .seller-onboarding-card {
+  border-color: #303b49;
+  background: #1b2430;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .profile-settings-card h1,
+html[data-theme='dark'] .seller-onboarding-card h2,
+html[data-theme='dark'] .seller-onboarding-intro h1,
+html[data-theme='dark'] .seller-onboarding-steps strong {
+  color: #edf1f7;
+}
+
+html[data-theme='dark'] .profile-settings-description,
+html[data-theme='dark'] .profile-settings-header > span,
+html[data-theme='dark'] .profile-settings-form label span,
+html[data-theme='dark'] .seller-onboarding-intro > p,
+html[data-theme='dark'] .seller-onboarding-form label > span,
+html[data-theme='dark'] .seller-onboarding-steps small,
+html[data-theme='dark'] .seller-form-help {
+  color: #aab4c3;
+}
+
+html[data-theme='dark'] .profile-settings-form input,
+html[data-theme='dark'] .profile-settings-form select,
+html[data-theme='dark'] .seller-onboarding-form input,
+html[data-theme='dark'] .seller-onboarding-form select {
+  border-color: #394557;
+  background: #151c26;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .seller-onboarding-header { border-color: #303b49; }
+html[data-theme='dark'] .seller-onboarding-header .sokolink-wordmark { color: #edf1f7; }
+html[data-theme='dark'] .seller-mode-switch { background: #151c26; }
+html[data-theme='dark'] .seller-mode-switch button.selected { background: #303b49; color: #edf1f7; }
+
+html[data-theme='dark'] .marketplace-assistant-panel,
+html[data-theme='dark'] .marketplace-assistant-messages,
+html[data-theme='dark'] .marketplace-assistant-sources li,
+html[data-theme='dark'] .marketplace-assistant-form {
+  border-color: #303b49;
+  background: #1b2430;
+  color: #e5eaf2;
+}
+
+html[data-theme='dark'] .marketplace-assistant-bubble,
+html[data-theme='dark'] .marketplace-assistant-form textarea {
+  border-color: #394557;
+  background: #151c26;
+  color: #e5eaf2;
+}
+
+@media (max-width: 600px) {
+  .dark-mode-toggle {
+    top: 12px;
+    right: 12px;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .dark-mode-toggle span { display: none; }
+  .landing-page .header-inner { padding-right: 50px; }
+  .role-dashboard .role-topbar { padding-right: 54px; }
+  .admin-dashboard .admin-topbar { padding-right: 58px; }
+  .seller-onboarding-header,
+  .profile-settings-header { padding-right: 50px; }
+}
