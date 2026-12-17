@@ -376,8 +376,11 @@ const approveBuyerToSeller = async (req, res) => {
     const { userId } = req.params;
     const updatedUser = await Staff.findByIdAndUpdate(
       userId,
-      { role: 'seller', sellerStatus: 'approved' },
-      { new: true }
+      {
+        role: 'seller',
+        'sellerApplication.status': 'approved',
+      },
+      { new: true, runValidators: true }
     );
 
     if (!updatedUser) {

@@ -18,11 +18,11 @@ function getProfileView(user) {
     market: savedApplication?.market || ''
   }
 
+  if (savedApplication?.status === 'approved') return { phase: 'approved', application }
   if (user?.role !== 'buyer') {
     return { phase: 'account-role', role: user?.role, application }
   }
   if (savedApplication?.status === 'pending') return { phase: 'pending', application }
-  if (savedApplication?.status === 'approved') return { phase: 'approved', application }
   return { phase: 'application', application }
 }
 
@@ -47,7 +47,9 @@ export default function BecomeSeller() {
       headers: { Authorization: `Bearer ${token}` }
     }).then((response) => {
       if (!isMounted) return
-      const profile = getProfileView(response.data.user)
+      const currentUser = response.data.user
+      localStorage.setItem('user_data', JSON.stringify(currentUser))
+      const profile = getProfileView(currentUser)
       setApplication(profile.application)
       setAccountRole(profile.role || '')
       setPhase(profile.phase)
